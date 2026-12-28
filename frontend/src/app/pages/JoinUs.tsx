@@ -1,3 +1,5 @@
+import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
+
 const WhatsAppIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
   <svg
     className={className}
@@ -10,29 +12,34 @@ const WhatsAppIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
   </svg>
 );
 
-const RAGHAV_WHATSAPP_LINK =
-  "https://wa.me/917696045458?text=Hi%20Raghav%2C%20I%20would%20like%20more%20information%20regarding%20English%20Club%20recruitment.";
+const CONVENER_WHATSAPP_LINK =
+  "https://wa.me/918427144836?text=Hi%20Mriganshu%2C%20I%20would%20like%20more%20information%20regarding%20English%20Club%20recruitment.";
 
 export function JoinUs() {
   return (
-    <div className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-gray-50 dark:bg-gray-950">
-      <div className="max-w-lg w-full text-center bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-sm p-8 sm:p-10">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-4">
+    <div className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-[#f7f8fa] dark:bg-[#090d16]">
+      <div className="max-w-lg w-full text-center bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm p-8 sm:p-10">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white mb-4">
           Recruitment will start soon.
         </h1>
-        <p className="text-gray-600 dark:text-gray-300 text-base sm:text-lg mb-8">
-          Contact <span className="font-semibold text-gray-900 dark:text-white">Raghav Kamboj</span> for more information.
+        <p className="text-slate-600 dark:text-slate-300 text-base sm:text-lg mb-8">
+          Contact{" "}
+          <span className="font-semibold text-slate-950 dark:text-white">
+            Mriganshu Kumar Singh
+          </span>{" "}
+          (Convener) for more information.
         </p>
 
-        <a
-          href={RAGHAV_WHATSAPP_LINK}
+        <LiquidMetalButton
+          href={CONVENER_WHATSAPP_LINK}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-colors shadow-sm"
+          size="lg"
+          label="Chat on WhatsApp (+91 84271 44836)"
         >
-          <WhatsAppIcon className="w-5 h-5" />
-          <span>Chat on WhatsApp (+91 76960 45458)</span>
-        </a>
+          <WhatsAppIcon className="w-5 h-5 text-emerald-400" />
+          <span>Chat on WhatsApp (+91 84271 44836)</span>
+        </LiquidMetalButton>
       </div>
     </div>
   );

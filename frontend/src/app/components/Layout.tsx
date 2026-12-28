@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
+import { Toaster } from "sonner";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import { PageTitle } from "./PageTitle";
@@ -16,14 +17,15 @@ function ScrollToTop() {
 
 export function Layout() {
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-950 transition-colors">
+    <div className="min-h-screen flex flex-col bg-background text-foreground overflow-x-clip transition-colors">
       <ScrollToTop />
       <PageTitle />
       <Navbar />
-      <main>
+      <main className="flex-1 w-full">
         <Outlet />
       </main>
       <Footer />
+      <Toaster position="bottom-right" richColors />
     </div>
   );
 }

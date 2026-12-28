@@ -1,149 +1,125 @@
-import { useState } from "react";
-import { Link, useLocation } from "react-router";
-import { Menu, X, Moon, Sun } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import { useTheme } from "./ThemeProvider";
+import { useMemo, useState } from "react";
+import { Link } from "react-router";
+import {
+  X,
+  ArrowUpRight,
+  Home,
+  Calendar,
+  Images,
+  Users,
+  BookOpen,
+  Award,
+} from "lucide-react";
 import { usePublicSettings } from "../hooks/usePublicSettings";
-import { useAuth } from "../context/AuthContext";
+import { NavBar, TubelightNavItem } from "./ui/tubelight-navbar";
+import { LiquidMetalButton } from "./ui/liquid-metal-button";
 
 export function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const location = useLocation();
-  const { theme, toggleTheme } = useTheme();
-  const { loading: settingsLoading, resultsActive } = usePublicSettings();
-  const { isAuthenticated } = useAuth();
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const { loading: settingsLoading, recruitmentsActive, resultsActive } = usePublicSettings();
 
-  const links = [
-    { path: "/", label: "Home" },
-    { path: "/events", label: "Events" },
-    { path: "/team", label: "Team" },
-    { path: "/submit", label: "Articles" },
-    ...(settingsLoading || !resultsActive ? [] : [{ path: "/results", label: "Results" }]),
-  ];
+  const navItems: TubelightNavItem[] = useMemo(
+    () => [
+      { name: "Home", url: "/", icon: Home },
+      { name: "Events", url: "/events", icon: Calendar, matchPrefixes: ["/register"] },
+      { name: "Gallery", url: "/gallery", icon: Images },
+      { name: "Team", url: "/team", icon: Users },
+      {
+        name: "Publications",
+        url: "/articles",
+        icon: BookOpen,
+        matchPrefixes: ["/submit", "/submit-article", "/edit-submission"],
+      },
+      ...(settingsLoading || !resultsActive
+        ? []
+        : [
+            {
+              name: "Results",
+              url: "/results",
+              icon: Award,
+              matchPrefixes: ["/recruitment-results"],
+            },
+          ]),
+    ],
+    [settingsLoading, resultsActive]
+  );
 
-  const isActive = (path: string) => location.pathname === path;
+  const showAnnouncement =
+    !settingsLoading && !bannerDismissed && (recruitmentsActive || resultsActive);
 
   return (
-    <nav className="sticky top-0 z-50 bg-white/80 dark:bg-gray-950/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-800">
-      <div className="max-w-7xl mx-auto px-6 py-4">
-        <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg overflow-hidden flex items-center justify-center bg-white shadow-sm border border-gray-100 dark:border-gray-800 shrink-0">
-              <img src="/images/gndec-logo.png" alt="GNDEC Logo" className="w-full h-full object-contain p-0.5" />
-            </div>
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg overflow-hidden flex items-center justify-center bg-white shadow-sm border border-gray-100 dark:border-gray-800 shrink-0">
-              <img src="/images/logo.png" alt="English Club Logo" className="w-full h-full object-contain p-0.5" />
-            </div>
-            <span className="text-xl sm:text-2xl text-gray-900 dark:text-white" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700 }}>English Club</span>
-          </Link>
-
-          <div className="hidden md:flex items-center gap-8">
-            {links.map((link) => (
+    <header className="sticky top-0 z-40 w-full">
+      {showAnnouncement && (
+        <div className="bg-[#141c2e] text-white border-b border-white/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="inline-block w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+              <p className="truncate font-medium text-slate-200">
+                {resultsActive
+                  ? "Recruitment results are now live — check your application status."
+                  : "Applications for the English Club GNDEC cohort are open."}
+              </p>
               <Link
-                key={link.path}
-                to={link.path}
-                className={`relative text-sm transition-colors ${isActive(link.path)
-                    ? "text-blue-900 dark:text-purple-400"
-                    : "text-gray-600 dark:text-gray-400 hover:text-blue-900 dark:hover:text-purple-400"
-                  }`}
-                style={{ fontFamily: 'Open Sans, sans-serif', fontWeight: 600 }}
+                to={resultsActive ? "/results" : "/join"}
+                className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:text-amber-200 whitespace-nowrap transition-colors shrink-0"
               >
-                {link.label}
-                {isActive(link.path) && (
-                  <motion.div
-                    layoutId="navbar-indicator"
-                    className="absolute -bottom-[20px] left-0 right-0 h-0.5 bg-gradient-to-r from-blue-900 to-purple-700"
-                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                  />
-                )}
+                {resultsActive ? "View results" : "Apply now"}
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
-            ))}
-          </div>
-
-          <div className="hidden md:flex items-center gap-4">
+            </div>
             <button
-              onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              aria-label="Toggle theme"
+              onClick={() => setBannerDismissed(true)}
+              aria-label="Dismiss announcement"
+              className="p-1 rounded text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
             >
-              {theme === "light" ? (
-                <Moon className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-              ) : (
-                <Sun className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-              )}
-            </button>
-            <Link
-              to="/join"
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-900 to-purple-700 text-white hover:shadow-lg hover:shadow-purple-500/50 transition-all"
-              style={{ fontFamily: 'Open Sans, sans-serif', fontWeight: 600 }}
-            >
-              Join Now
-            </Link>
-          </div>
-
-          <div className="md:hidden flex items-center gap-2">
-            <button
-              onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              aria-label="Toggle theme"
-            >
-              {theme === "light" ? (
-                <Moon className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-              ) : (
-                <Sun className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-              )}
-            </button>
-            <button
-              onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              aria-label="Toggle menu"
-            >
-              {isOpen ? (
-                <X className="w-6 h-6 text-gray-900 dark:text-white" />
-              ) : (
-                <Menu className="w-6 h-6 text-gray-900 dark:text-white" />
-              )}
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
+      )}
 
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="md:hidden overflow-hidden"
-            >
-              <div className="pt-4 pb-2 space-y-2">
-                {links.map((link) => (
-                  <Link
-                    key={link.path}
-                    to={link.path}
-                    onClick={() => setIsOpen(false)}
-                    className={`block px-4 py-2 rounded-lg transition-colors ${isActive(link.path)
-                        ? "bg-gradient-to-r from-blue-900 to-purple-700 text-white"
-                        : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-                      }`}
-                    style={{ fontFamily: 'Open Sans, sans-serif', fontWeight: 600 }}
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-                <Link
-                  to="/join"
-                  onClick={() => setIsOpen(false)}
-                  className="block px-4 py-2 rounded-lg bg-gradient-to-r from-blue-900 to-purple-700 text-white text-center"
-                  style={{ fontFamily: 'Open Sans, sans-serif', fontWeight: 600 }}
-                >
-                  Join Now
-                </Link>
+      <nav className="bg-[#090d16]/80 backdrop-blur-md border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6">
+          {/* Primary Row: Logo + Desktop Tubelight Bar + Join CTA */}
+          <div className="h-[52px] sm:h-[68px] flex items-center justify-between gap-2.5 sm:gap-3">
+            <Link to="/" className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0">
+              <img
+                src="/images/logo-emblem.png"
+                alt="English Club Logo"
+                className="h-7 sm:h-10 w-auto object-contain shrink-0 transition-transform duration-200 group-hover:scale-[1.03]"
+              />
+              <div className="flex flex-col leading-none min-w-0">
+                <span className="font-[var(--font-display)] text-sm sm:text-xl font-bold tracking-tight text-white truncate">
+                  English Club
+                </span>
+                <span className="text-[11px] font-medium text-slate-400 hidden sm:block mt-0.5">
+                  GNDEC, Ludhiana
+                </span>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </nav>
+            </Link>
+
+            {/* Inline on desktop (lg+) where there is ample horizontal space */}
+            <div className="hidden lg:flex items-center justify-center flex-1 min-w-0">
+              <NavBar items={navItems} />
+            </div>
+
+            <LiquidMetalButton
+              to="/join"
+              size="sm"
+              label="Join the Club"
+              className="shrink-0"
+            >
+              <span>Join the Club</span>
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </LiquidMetalButton>
+          </div>
+
+          {/* Dedicated non-overlapping Tubelight Nav row for mobile & tablet (< lg) */}
+          <div className="lg:hidden pb-2 pt-1 border-t border-white/5">
+            <NavBar items={navItems} />
+          </div>
+        </div>
+      </nav>
+    </header>
   );
 }

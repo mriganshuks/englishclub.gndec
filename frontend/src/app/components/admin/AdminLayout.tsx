@@ -26,7 +26,7 @@ export function AdminLayout() {
     if (path.startsWith("/admin/members") && !canAccessPanel("members")) {
       return <Navigate to="/admin" replace />;
     }
-    if (path.startsWith("/admin/events") && !canAccessPanel("events")) {
+    if ((path.startsWith("/admin/events") || path.startsWith("/admin/gallery")) && !canAccessPanel("events")) {
       return <Navigate to="/admin" replace />;
     }
     if (path.startsWith("/admin/registrations") && !canAccessPanel("registrations")) {

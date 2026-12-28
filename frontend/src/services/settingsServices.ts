@@ -4,6 +4,7 @@ export interface SettingsData {
   recruitmentsActive: boolean;
   resultsActive: boolean;
   isRecruitmentStarted?: boolean;
+  activeMembersCount?: number | null;
 }
 
 export const settingsServices = {

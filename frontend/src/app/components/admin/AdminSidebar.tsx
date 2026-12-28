@@ -12,7 +12,8 @@ import {
   Menu,
   Trophy,
   ShieldCheck,
-  UserCircle
+  UserCircle,
+  Images
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useAuth } from "../../context/AuthContext";
@@ -36,6 +37,7 @@ export function AdminSidebar({ isMobileOpen: propMobileOpen, setIsMobileOpen: pr
     { path: "/admin/members", label: "Members", icon: Users, panel: "members" as const },
     { path: "/admin/users", label: "User Accounts", icon: ShieldCheck, panel: "users" as const },
     { path: "/admin/events", label: "Events", icon: Calendar, panel: "events" as const },
+    { path: "/admin/gallery", label: "Gallery", icon: Images, panel: "events" as const },
     { path: "/admin/registrations", label: "Registrations", icon: ClipboardList, panel: "registrations" as const },
     { path: "/admin/vote", label: "People's Choice", icon: Trophy, panel: "vote" as const },
     { path: "/admin/recruitments", label: "Recruitments", icon: UserCircle, panel: "recruitments" as const },
