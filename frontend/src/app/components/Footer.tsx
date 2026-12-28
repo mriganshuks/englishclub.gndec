@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router";
 import DoodleCrewFooter, {
   CrewMember,
   FooterColumn,
@@ -96,30 +95,15 @@ const ENGLISH_CLUB_COLUMNS: FooterColumn[] = [
 ];
 
 export function Footer() {
-  const navigate = useNavigate();
-
   return (
     <div className="w-full border-t border-white/10">
       <DoodleCrewFooter
         wordmark="ENGLISH CLUB"
         brand="English Club · GNDEC"
         blurb="Building confident speakers, published student writers, and composed leaders at Guru Nanak Dev Engineering College, Ludhiana."
-        tagline="Where words build confidence, leadership, and community across campus."
+        tagline=""
         columns={ENGLISH_CLUB_COLUMNS}
-        actions={[
-          {
-            label: "Submit Your Own Article",
-            icon: "sparkle",
-            variant: "outline",
-            onClick: () => navigate("/submit-article"),
-          },
-          {
-            label: "Join the Club",
-            icon: "bolt",
-            variant: "solid",
-            onClick: () => navigate("/join"),
-          },
-        ]}
+        actions={[]}
         copyright={`© ${new Date().getFullYear()} English Club, GNDEC. Built by Genconians.`}
         legal={[
           { label: "GNDEC", href: "https://gndec.ac.in/" },

@@ -201,17 +201,13 @@ export function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
           >
-            <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.26em] text-[#9eb5ff] mb-3.5 sm:mb-6">
-              THE ENGLISH CLUB
-            </p>
-
             <h1 className="hero-headline-shine font-[var(--font-display)] text-[1.9rem] sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black tracking-[-0.03em] leading-[1.06] max-w-4xl">
               <span className="block">Where Quiet Thoughts</span>
               <span className="block">Learn to Take the Floor</span>
             </h1>
 
             <p className="mt-3.5 sm:mt-6 text-sm sm:text-lg md:text-[1.2rem] text-slate-200/90 max-w-xl leading-relaxed font-normal drop-shadow-[0_1px_10px_rgba(9,13,22,0.55)]">
-              A space for speaking, writing, debating and expressing.
+              A space for speaking, debating and expressing.
             </p>
 
             <div className="mt-6 sm:mt-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4">

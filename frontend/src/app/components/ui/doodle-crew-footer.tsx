@@ -1181,36 +1181,40 @@ export default function DoodleCrewFooter({
           </div>
         )}
 
-        <div className="dcf-cta">
-          <p className="dcf-tagline">
-            {words.map((w, k) => (
-              <span key={k} className="dcf-word" style={{ "--d": tl.word(k) + "ms" } as React.CSSProperties}>
-                {w}{" "}
-              </span>
-            ))}
-          </p>
-          {actions.length > 0 && (
-            <div className="dcf-actions">
-              {actions.map((a, k) => (
-                <div
-                  key={a.label}
-                  className="dcf-pop"
-                  style={{ "--d": tl.action(k) + "ms" } as React.CSSProperties}
-                >
-                  <LiquidMetalButton
-                    label={a.label}
-                    href={a.href}
-                    onClick={a.onClick}
-                    size="md"
+        {(words.length > 0 || actions.length > 0) && (
+          <div className="dcf-cta">
+            {words.length > 0 && (
+              <p className="dcf-tagline">
+                {words.map((w, k) => (
+                  <span key={k} className="dcf-word" style={{ "--d": tl.word(k) + "ms" } as React.CSSProperties}>
+                    {w}{" "}
+                  </span>
+                ))}
+              </p>
+            )}
+            {actions.length > 0 && (
+              <div className="dcf-actions">
+                {actions.map((a, k) => (
+                  <div
+                    key={a.label}
+                    className="dcf-pop"
+                    style={{ "--d": tl.action(k) + "ms" } as React.CSSProperties}
                   >
-                    {a.icon && <DoodleIcon kind={a.icon} />}
-                    <span>{a.label}</span>
-                  </LiquidMetalButton>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                    <LiquidMetalButton
+                      label={a.label}
+                      href={a.href}
+                      onClick={a.onClick}
+                      size="md"
+                    >
+                      {a.icon && <DoodleIcon kind={a.icon} />}
+                      <span>{a.label}</span>
+                    </LiquidMetalButton>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="dcf-bar dcf-rise" style={{ "--d": "120ms" } as React.CSSProperties}>
@@ -1269,7 +1273,7 @@ const CSS =
   ".dcf :focus-visible{outline:2px dashed var(--dcf-ink);outline-offset:4px;border-radius:6px}" +
   ".dcf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" +
   // top band
-  ".dcf-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);grid-template-rows:auto 1fr;column-gap:clamp(20px,4vw,64px);row-gap:10px;padding:clamp(20px,3vw,36px) var(--dcf-pad) 0;max-width:1280px;width:100%;margin:0 auto;position:relative;z-index:3}" +
+  ".dcf-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);grid-template-rows:auto 1fr;column-gap:clamp(24px,5vw,80px);row-gap:14px;padding:clamp(24px,4vw,48px) var(--dcf-pad) 0;max-width:1360px;width:100%;margin:0 auto;position:relative;z-index:3}" +
   ".dcf-brand{display:flex;align-items:center;gap:10px;grid-column:1;grid-row:1}" +
   ".dcf-logo{display:grid;place-items:center;width:40px;height:40px;border-radius:999px;border:2px solid var(--dcf-ink);background:var(--dcf-bg);transform:rotate(-6deg);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}" +
   ".dcf-brand:hover .dcf-logo{transform:rotate(8deg) scale(1.06)}" +
@@ -1284,8 +1288,8 @@ const CSS =
   ".dcf-squiggle path{fill:none;stroke:var(--dcf-accent);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .35s cubic-bezier(.4,0,.2,1),opacity .15s}" +
   ".dcf-link:hover .dcf-squiggle path,.dcf-link:focus-visible .dcf-squiggle path{stroke-dashoffset:0;opacity:1}" +
   // world
-  ".dcf-world{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(12px,2.2vw,26px) var(--dcf-pad) 0;max-width:1280px;width:100%;margin:0 auto}" +
-  ".dcf-stage{position:relative;z-index:1;max-width:920px;width:100%;margin:0 auto}" +
+  ".dcf-world{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,3.2vw,40px) var(--dcf-pad) clamp(20px,3vw,36px);max-width:1360px;width:100%;margin:0 auto}" +
+  ".dcf-stage{position:relative;z-index:1;width:100%}" +
   ".dcf-svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}" +
   ".dcf-svg text{fill:var(--dcf-ink)}" +
   ".dcf-art{fill:var(--dcf-bg);stroke:var(--dcf-ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}" +
