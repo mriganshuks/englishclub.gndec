@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "motion/react";
-import { useState, useEffect, useRef } from "react";
-import { Plus, Edit2, Trash2, X, Instagram, Linkedin, Mail, Github, Loader2, User as UserIcon, CheckCircle2, Circle, ZoomIn, ZoomOut } from "lucide-react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { Plus, Edit2, Trash2, X, Instagram, Linkedin, Mail, Github, Loader2, User as UserIcon, CheckCircle2, Circle, ZoomIn, ZoomOut, Users as UsersIcon, ChevronDown, ChevronRight } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { memberService } from "../../../services/memberService";
@@ -66,6 +66,34 @@ const TEAM_OPTIONS = [
   "Documentation Team",
   "Discipline Team",
 ];
+
+const normalizeTeamName = (raw?: string | null): string => {
+  const cleaned = String(raw || "").trim();
+  if (!cleaned || cleaned.toUpperCase() === "ALL") return "General / Unassigned";
+  const key = cleaned.toUpperCase().replace(/[\s_-]+/g, " ");
+  if (key === "ANCHORING" || key === "ANCHORING TEAM") return "Anchoring Team";
+  if (key === "EVENT MANAGEMENT" || key === "EVENT MANAGEMENT TEAM") return "Event Management Team";
+  if (
+    key === "CREATIVE & PHOTOGRAPHY" ||
+    key === "CREATIVE & PHOTOGRAPHY TEAM" ||
+    key === "CREATIVE" ||
+    key === "PHOTOGRAPHY & VIDEOGRAPHY"
+  ) {
+    return "Creative & Photography Team";
+  }
+  if (key === "TECHNICAL" || key === "TECHNICAL TEAM" || key === "TECH HEAD") return "Technical Team";
+  if (key === "PROMOTION" || key === "PROMOTIONS" || key === "PROMOTIONS TEAM") return "Promotions Team";
+  if (
+    key === "FINANCE & MARKET RELATIONS" ||
+    key === "FINANCE & AI" ||
+    key === "FINANCE MANAGEMENT TEAM"
+  ) {
+    return "Finance Management Team";
+  }
+  if (key === "DOCUMENTATION" || key === "DOCUMENTATION TEAM") return "Documentation Team";
+  if (key === "DISCIPLINE" || key === "DISCIPLINE TEAM") return "Discipline Team";
+  return cleaned;
+};
 
 const parseCSV = (text: string) => {
   const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').map(line => line.trim()).filter(Boolean);
@@ -338,6 +366,8 @@ export function AdminMembers() {
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>("ALL");
+  const [collapsedTeams, setCollapsedTeams] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setSearchPlaceholder("Search members by name, URN, CRN, year, team, email, WhatsApp...");
@@ -882,21 +912,86 @@ export function AdminMembers() {
     );
   };
 
-  const filteredMembersList = members.filter(member => {
+  const filteredMembersList = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return true;
-    return (
-      (member.member_name && member.member_name.toLowerCase().includes(q)) ||
-      (member.member_email && member.member_email.toLowerCase().includes(q)) ||
-      (member.member_postion && member.member_postion.toLowerCase().replace(/_/g, ' ').includes(q)) ||
-      (member.member_department && member.member_department.toLowerCase().includes(q)) ||
-      (member.member_club_department && member.member_club_department.toLowerCase().includes(q)) ||
-      (member.member_urn && String(member.member_urn).includes(q)) ||
-      (member.member_crn && String(member.member_crn).includes(q)) ||
-      getMemberYear(member).toLowerCase().includes(q) ||
-      (member.socials?.whatsapp && String(member.socials.whatsapp).toLowerCase().includes(q))
-    );
-  });
+    return members.filter(member => {
+      if (selectedTeamFilter === "CORE" && !isCorePosition(member.member_postion)) {
+        return false;
+      }
+      if (
+        selectedTeamFilter !== "ALL" &&
+        selectedTeamFilter !== "CORE" &&
+        normalizeTeamName(member.member_club_department) !== selectedTeamFilter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (member.member_name && member.member_name.toLowerCase().includes(q)) ||
+        (member.member_email && member.member_email.toLowerCase().includes(q)) ||
+        (member.member_postion && member.member_postion.toLowerCase().replace(/_/g, ' ').includes(q)) ||
+        (member.member_department && member.member_department.toLowerCase().includes(q)) ||
+        normalizeTeamName(member.member_club_department).toLowerCase().includes(q) ||
+        (member.member_urn && String(member.member_urn).includes(q)) ||
+        (member.member_crn && String(member.member_crn).includes(q)) ||
+        getMemberYear(member).toLowerCase().includes(q) ||
+        (member.socials?.whatsapp && String(member.socials.whatsapp).toLowerCase().includes(q))
+      );
+    });
+  }, [members, searchQuery, selectedTeamFilter]);
+
+  const teamSummaries = useMemo(() => {
+    const counts = new Map<string, number>();
+    let coreCount = 0;
+    for (const m of members) {
+      if (isCorePosition(m.member_postion)) coreCount++;
+      const team = normalizeTeamName(m.member_club_department);
+      counts.set(team, (counts.get(team) || 0) + 1);
+    }
+    const entries = Array.from(counts.entries()).sort((a, b) => {
+      if (a[0] === "General / Unassigned") return 1;
+      if (b[0] === "General / Unassigned") return -1;
+      if (b[1] !== a[1]) return b[1] - a[1];
+      return a[0].localeCompare(b[0]);
+    });
+    return { entries, coreCount };
+  }, [members]);
+
+  const groupedMembers = useMemo(() => {
+    if (selectedTeamFilter === "CORE") {
+      return [
+        {
+          teamName: "Core Team",
+          members: sortMembersByHierarchy(filteredMembersList),
+        },
+      ].filter((g) => g.members.length > 0);
+    }
+
+    const map = new Map<string, Member[]>();
+    for (const m of filteredMembersList) {
+      const team = normalizeTeamName(m.member_club_department);
+      if (!map.has(team)) map.set(team, []);
+      map.get(team)!.push(m);
+    }
+
+    return Array.from(map.entries())
+      .map(([teamName, list]) => ({
+        teamName,
+        members: sortMembersByHierarchy(list),
+      }))
+      .sort((a, b) => {
+        if (a.teamName === "General / Unassigned") return 1;
+        if (b.teamName === "General / Unassigned") return -1;
+        if (b.members.length !== a.members.length) {
+          return b.members.length - a.members.length;
+        }
+        return a.teamName.localeCompare(b.teamName);
+      });
+  }, [filteredMembersList, selectedTeamFilter]);
+
+  const toggleTeamCollapse = (teamName: string) => {
+    setCollapsedTeams((prev) => ({ ...prev, [teamName]: !prev[teamName] }));
+  };
 
   const selectAll = () => setSelectedIds(filteredMembersList.map(m => m.member_id));
   const unselectAll = () => setSelectedIds([]);
@@ -1009,24 +1104,98 @@ export function AdminMembers() {
           </div>
         </div>
 
-        <div className="flex gap-4 mb-4 items-center">
+        {/* Team Summary & Filter Bar */}
+        {!loading && members.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedTeamFilter("ALL")}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+                selectedTeamFilter === "ALL"
+                  ? "bg-[#1b36b6] dark:bg-[#4f75ff] text-white border-transparent shadow-sm"
+                  : "bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/50"
+              }`}
+            >
+              <span>All Teams</span>
+              <span
+                className={`px-2 py-0.5 rounded-md text-xs tabular-nums ${
+                  selectedTeamFilter === "ALL"
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200"
+                }`}
+              >
+                {members.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedTeamFilter("CORE")}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+                selectedTeamFilter === "CORE"
+                  ? "bg-[#1b36b6] dark:bg-[#4f75ff] text-white border-transparent shadow-sm"
+                  : "bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/50"
+              }`}
+            >
+              <span>Core Team</span>
+              <span
+                className={`px-2 py-0.5 rounded-md text-xs tabular-nums ${
+                  selectedTeamFilter === "CORE"
+                    ? "bg-white/20 text-white"
+                    : "bg-[#eef2ff] dark:bg-[#4f75ff]/20 text-[#1b36b6] dark:text-[#86a2ff]"
+                }`}
+              >
+                {teamSummaries.coreCount}
+              </span>
+            </button>
+
+            {teamSummaries.entries.map(([teamName, count]) => {
+              const isSelected = selectedTeamFilter === teamName;
+              return (
+                <button
+                  key={teamName}
+                  type="button"
+                  onClick={() => setSelectedTeamFilter(teamName)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+                    isSelected
+                      ? "bg-[#1b36b6] dark:bg-[#4f75ff] text-white border-transparent shadow-sm"
+                      : "bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/50"
+                  }`}
+                >
+                  <span>{teamName}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-xs tabular-nums ${
+                      isSelected
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex gap-4 items-center">
           {!isSelectionMode ? (
             <button
               onClick={() => setIsSelectionMode(true)}
-              className="text-sm font-semibold text-blue-600 hover:underline"
+              className="text-sm font-semibold text-[#1b36b6] dark:text-[#86a2ff] hover:underline cursor-pointer"
             >
               Select
             </button>
           ) : (
             <>
-              <button onClick={selectAll} className="text-sm font-semibold text-blue-600 hover:underline">Select All</button>
-              <button onClick={unselectAll} className="text-sm font-semibold text-gray-500 hover:underline">Unselect All</button>
+              <button onClick={selectAll} className="text-sm font-semibold text-[#1b36b6] dark:text-[#86a2ff] hover:underline cursor-pointer">Select All</button>
+              <button onClick={unselectAll} className="text-sm font-semibold text-slate-500 hover:underline cursor-pointer">Unselect All</button>
               <button
                 onClick={() => {
                   setIsSelectionMode(false);
                   unselectAll();
                 }}
-                className="text-sm font-semibold text-red-500 hover:underline"
+                className="text-sm font-semibold text-red-500 hover:underline cursor-pointer"
               >
                 Cancel Selection
               </button>
@@ -1034,92 +1203,136 @@ export function AdminMembers() {
           )}
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 overflow-hidden min-h-[400px] flex flex-col">
-          <div className="overflow-x-auto flex-1">
-            <AnimatePresence mode="wait">
-              {loading ? (
-                <div className="flex flex-col items-center justify-center py-20 gap-4">
-                   <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />
-                   <p className="text-gray-500">Loading members...</p>
-                </div>
-              ) : (
-                <table className="w-full">
-                  <thead className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-                    <tr>
-                      {isSelectionMode && <th className="px-4 py-4 text-left w-10"></th>}
-                      <th className="px-5 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Name</th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Position</th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">URN</th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">CRN</th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Year</th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Team</th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Email</th>
-                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Contact (WhatsApp)</th>
-                      <th className="px-5 py-4 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                    {filteredMembersList.map((member) => {
-                      const isCore = isCorePosition(member.member_postion);
-                      return (
-                        <tr
-                          key={member.member_id}
-                          className={`hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
-                            selectedIds.includes(member.member_id)
-                              ? 'bg-blue-50/50 dark:bg-blue-900/10'
-                              : isCore
-                                ? 'bg-blue-50/30 dark:bg-blue-950/20'
-                                : ''
-                          }`}
-                        >
-                          {isSelectionMode && (
-                            <td className="px-4 py-4">
-                              <button onClick={() => toggleSelect(member.member_id)}>
-                                {selectedIds.includes(member.member_id) ? (
-                                  <CheckCircle2 className="w-5 h-5 text-blue-600" />
-                                ) : (
-                                  <Circle className="w-5 h-5 text-gray-300" />
-                                )}
-                              </button>
-                            </td>
-                          )}
-                          <td className="px-5 py-4 font-semibold text-gray-900 dark:text-white whitespace-nowrap">{member.member_name}</td>
-                          <td className="px-4 py-4 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ${
-                                isCore
-                                  ? 'bg-[#1b36b6] dark:bg-[#4f75ff] text-white'
-                                  : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
-                              }`}
-                            >
-                              {formatPositionLabel(member.member_postion)}
-                            </span>
-                          </td>
-                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 tabular-nums whitespace-nowrap">{member.member_urn}</td>
-                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 tabular-nums whitespace-nowrap">{member.member_crn || '—'}</td>
-                          <td className="px-4 py-4 text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">{getMemberYear(member)}</td>
-                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{member.member_club_department || '—'}</td>
-                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{member.member_email}</td>
-                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 tabular-nums whitespace-nowrap">{member.socials?.whatsapp || '—'}</td>
-                          <td className="px-5 py-4 text-right whitespace-nowrap">
-                            <div className="flex justify-end gap-2">
-                              {hasPermission('UPDATE_MEMBERS') && (
-                                <button onClick={() => openModal(member)} className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors" title="Edit Member"><Edit2 className="w-4 h-4" /></button>
-                              )}
-                              {hasPermission('DELETE_MEMBERS') && (
-                                <button onClick={() => handleDelete(member.member_id)} className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors" title="Delete Member"><Trash2 className="w-4 h-4" /></button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </AnimatePresence>
+        {loading ? (
+          <div className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 flex flex-col items-center justify-center py-20 gap-4">
+            <Loader2 className="w-10 h-10 text-[#1b36b6] dark:text-[#4f75ff] animate-spin" />
+            <p className="text-sm text-slate-500 dark:text-slate-400">Loading members...</p>
           </div>
-        </div>
+        ) : groupedMembers.length === 0 ? (
+          <div className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 py-16 px-6 text-center">
+            <p className="text-base font-semibold text-slate-900 dark:text-white">No matching members found</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Try clearing your search or switching to All Teams.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {groupedMembers.map((group) => {
+              const isCollapsed = Boolean(collapsedTeams[group.teamName]);
+              const groupCoreCount = group.members.filter((m) => isCorePosition(m.member_postion)).length;
+              return (
+                <div
+                  key={group.teamName}
+                  className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs dark:shadow-none"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleTeamCollapse(group.teamName)}
+                    className="w-full px-5 py-4 bg-[#f7f8fa] dark:bg-[#0f1523] border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-4 hover:bg-slate-100/80 dark:hover:bg-white/[0.04] transition-colors cursor-pointer text-left"
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                      {isCollapsed ? (
+                        <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                      )}
+                      <UsersIcon className="w-4 h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                      <h2 className="font-[var(--font-display)] text-base sm:text-lg font-extrabold tracking-tight text-slate-950 dark:text-white">
+                        {group.teamName}
+                      </h2>
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-[#eef2ff] dark:bg-[#4f75ff]/20 text-[#1b36b6] dark:text-[#86a2ff]">
+                        {group.members.length} {group.members.length === 1 ? "Member" : "Members"}
+                      </span>
+                      {group.teamName !== "Core Team" && groupCoreCount > 0 && (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[#1b36b6] dark:bg-[#4f75ff] text-white">
+                          {groupCoreCount} Core
+                        </span>
+                      )}
+                    </div>
+                  </button>
+
+                  {!isCollapsed && (
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead className="bg-slate-50/70 dark:bg-[#0f1523]/60 border-b border-slate-200 dark:border-white/10">
+                          <tr>
+                            {isSelectionMode && <th className="px-4 py-3.5 text-left w-10"></th>}
+                            <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Name</th>
+                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Position</th>
+                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">URN</th>
+                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">CRN</th>
+                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Year</th>
+                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Team</th>
+                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Email</th>
+                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Contact (WhatsApp)</th>
+                            <th className="px-5 py-3.5 text-right text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200/80 dark:divide-white/10">
+                          {group.members.map((member) => {
+                            const isCore = isCorePosition(member.member_postion);
+                            return (
+                              <tr
+                                key={member.member_id}
+                                className={`hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors ${
+                                  selectedIds.includes(member.member_id)
+                                    ? 'bg-blue-50/60 dark:bg-[#4f75ff]/10'
+                                    : isCore
+                                      ? 'bg-[#eef2ff]/45 dark:bg-[#4f75ff]/[0.07]'
+                                      : ''
+                                }`}
+                              >
+                                {isSelectionMode && (
+                                  <td className="px-4 py-3.5">
+                                    <button onClick={() => toggleSelect(member.member_id)} className="cursor-pointer">
+                                      {selectedIds.includes(member.member_id) ? (
+                                        <CheckCircle2 className="w-5 h-5 text-[#1b36b6] dark:text-[#4f75ff]" />
+                                      ) : (
+                                        <Circle className="w-5 h-5 text-slate-300 dark:text-slate-600" />
+                                      )}
+                                    </button>
+                                  </td>
+                                )}
+                                <td className="px-5 py-3.5 font-semibold text-slate-950 dark:text-white whitespace-nowrap">{member.member_name}</td>
+                                <td className="px-4 py-3.5 whitespace-nowrap">
+                                  <span
+                                    className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ${
+                                      isCore
+                                        ? 'bg-[#1b36b6] dark:bg-[#4f75ff] text-white'
+                                        : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300'
+                                    }`}
+                                  >
+                                    {formatPositionLabel(member.member_postion)}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">{member.member_urn}</td>
+                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">{member.member_crn || '—'}</td>
+                                <td className="px-4 py-3.5 text-sm font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">{getMemberYear(member)}</td>
+                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">{normalizeTeamName(member.member_club_department)}</td>
+                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">{member.member_email}</td>
+                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">{member.socials?.whatsapp || '—'}</td>
+                                <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                                  <div className="flex justify-end gap-1.5">
+                                    {hasPermission('UPDATE_MEMBERS') && (
+                                      <button onClick={() => openModal(member)} className="p-2 text-[#1b36b6] dark:text-[#86a2ff] hover:bg-[#eef2ff] dark:hover:bg-[#4f75ff]/15 rounded-lg transition-colors cursor-pointer" title="Edit Member"><Edit2 className="w-4 h-4" /></button>
+                                    )}
+                                    {hasPermission('DELETE_MEMBERS') && (
+                                      <button onClick={() => handleDelete(member.member_id)} className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors cursor-pointer" title="Delete Member"><Trash2 className="w-4 h-4" /></button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <AnimatePresence>
