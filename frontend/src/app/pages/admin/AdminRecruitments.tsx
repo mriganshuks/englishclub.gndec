@@ -13,6 +13,7 @@ import { recruitmentServices } from "../../../services/recruitmentServices";
 import { settingsServices } from "../../../services/settingsServices";
 import { Switch } from "../../components/ui/switch";
 import { supabase } from "../../../lib/supabase";
+import { AnimatedText } from "../../components/ui/animated-text";
 import { useAdminSearch } from "../../context/AdminSearchContext";
 
 interface RecruitmentQuestion {
@@ -896,10 +897,14 @@ export function AdminRecruitments() {
         {/* Page Title & Main Header */}
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl text-gray-900 dark:text-white mb-2" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700 }}>
-              Recruitments
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+            <AnimatedText
+              text="Recruitments"
+              as="h1"
+              align="left"
+              className="mb-3"
+              textClassName="font-[var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+            />
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
               Manage recruitment applications, form builder questions, and interview feedback
             </p>
           </div>

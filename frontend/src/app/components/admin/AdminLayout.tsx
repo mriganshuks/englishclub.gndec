@@ -45,12 +45,12 @@ export function AdminLayout() {
 
   return (
     <AdminSearchProvider>
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors">
+      <div className="admin-shell min-h-screen bg-[#f7f8fa] dark:bg-[#090d16] text-slate-950 dark:text-white transition-colors">
         <PageTitle />
         <AdminSidebar isMobileOpen={isMobileOpen} setIsMobileOpen={setIsMobileOpen} />
         <div className="lg:pl-64">
           <AdminNavbar onOpenMobileMenu={() => setIsMobileOpen(true)} />
-          <main className="p-4 sm:p-6">
+          <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
             <Outlet />
           </main>
         </div>

@@ -10,6 +10,7 @@ import { useAuth } from "../../context/AuthContext";
 import { userService } from "../../../services/userService";
 
 import { useAdminSearch } from "../../context/AdminSearchContext";
+import { AnimatedText } from "../../components/ui/animated-text";
 
 export function AdminDashboard() {
   const { userId } = useAuth();
@@ -124,9 +125,9 @@ export function AdminDashboard() {
   }, []);
 
   const stats = [
-    { label: "Total Members", value: statsData.totalMembers.toString(), change: statsData.membersChange, icon: Users, color: "from-blue-500 to-blue-600" },
-    { label: "Total Events", value: statsData.totalEvents.toString(), change: statsData.eventsChange, icon: Calendar, color: "from-purple-500 to-purple-600" },
-    { label: "Avg Participants", value: statsData.avgParticipants.toString(), change: statsData.participantsChange, icon: ClipboardList, color: "from-green-500 to-green-600" },
+    { label: "Total Members", value: statsData.totalMembers.toString(), change: statsData.membersChange, icon: Users },
+    { label: "Total Events", value: statsData.totalEvents.toString(), change: statsData.eventsChange, icon: Calendar },
+    { label: "Avg Participants", value: statsData.avgParticipants.toString(), change: statsData.participantsChange, icon: ClipboardList },
   ];
 
 
@@ -187,47 +188,24 @@ export function AdminDashboard() {
   return (
     <div className="space-y-6">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.45 }}
       >
-        <h1 className="text-3xl text-gray-900 dark:text-white mb-2 min-h-[40px]" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700 }}>
-          <AnimatePresence>
-            {adminName && (
-              <motion.span
-                variants={typewriterContainer}
-                initial="hidden"
-                animate="visible"
-                className="flex flex-wrap"
-              >
-                {Array.from(welcomeText).map((char, index) => (
-                  <motion.span 
-                    key={index} 
-                    variants={typewriterChar}
-                    transition={{ 
-                      duration: 0.1, 
-                      delay: characterDelays[index] 
-                    }}
-                  >
-                    {char === " " ? "\u00A0" : char}
-                  </motion.span>
-                ))}
-                <motion.span
-                  animate={{ opacity: [1, 0] }}
-                  transition={{ repeat: Infinity, duration: 0.4, repeatType: "reverse", ease: "linear" }}
-                  className="inline-block w-1 h-8 bg-purple-500 ml-1 self-center"
-                />
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+        <AnimatedText
+          text={adminName ? `Welcome back, ${adminName}` : "Admin Dashboard"}
+          as="h1"
+          align="left"
+          className="mb-3"
+          textClassName="font-[var(--font-display)] text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+        />
+        <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
           Here's what's happening with your English Club today.
         </p>
       </motion.div>
 
       <motion.div
-        className="grid grid-cols-1 md:grid-cols-3 gap-6"
+        className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6"
         variants={container}
         initial="hidden"
         animate="show"
@@ -236,18 +214,17 @@ export function AdminDashboard() {
           <motion.div
             key={index}
             variants={item}
-            className="relative overflow-hidden rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-6 hover:shadow-xl transition-all hover:-translate-y-1"
+            className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 p-6 hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/55 transition-colors shadow-xs dark:shadow-none"
           >
             <div className="flex items-start justify-between mb-4">
-              <div className={`p-3 rounded-xl bg-gradient-to-br ${stat.color}`}>
-                <stat.icon className="w-6 h-6 text-white" />
+              <div className="p-3 rounded-xl bg-[#eef2ff] dark:bg-[#4f75ff]/15 text-[#1b36b6] dark:text-[#86a2ff]">
+                <stat.icon className="w-5 h-5" />
               </div>
-
             </div>
-            <div className="text-3xl text-gray-900 dark:text-white mb-1" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700 }}>
+            <div className="font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tabular-nums text-slate-950 dark:text-white mb-1">
               {stat.value}
             </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+            <div className="text-sm font-medium text-slate-600 dark:text-slate-400">
               {stat.label}
             </div>
           </motion.div>
@@ -255,10 +232,15 @@ export function AdminDashboard() {
       </motion.div>
 
       <div className="grid grid-cols-1 gap-6">
-        <div className="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-6 min-h-[450px] flex flex-col">
-          <h2 className="text-xl text-gray-900 dark:text-white mb-6" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 600 }}>
-            Event Engagement
-          </h2>
+        <div className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 p-6 min-h-[450px] flex flex-col shadow-xs dark:shadow-none">
+          <AnimatedText
+            text="Event Engagement"
+            as="h2"
+            align="left"
+            className="mb-7"
+            underlineHeight="h-[2px]"
+            textClassName="font-[var(--font-display)] text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+          />
           <div className="flex-1 flex items-center justify-center relative">
             <AnimatePresence mode="wait">
               {isLoading ? (
@@ -273,11 +255,11 @@ export function AdminDashboard() {
                     <motion.div
                       animate={{ rotate: 360 }}
                       transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                      className="w-16 h-16 rounded-full border-4 border-purple-500/20 border-t-purple-500"
+                      className="w-16 h-16 rounded-full border-4 border-[#4f75ff]/20 border-t-[#1b36b6] dark:border-t-[#4f75ff]"
                     />
-                    <Loader2 className="w-8 h-8 text-purple-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin-slow" />
+                    <Loader2 className="w-8 h-8 text-[#1b36b6] dark:text-[#4f75ff] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-spin" />
                   </div>
-                  <p className="text-gray-500 dark:text-gray-400 animate-pulse" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm animate-pulse">
                     Gathering engagement insights...
                   </p>
                 </motion.div>
@@ -286,30 +268,29 @@ export function AdminDashboard() {
                   key="chart"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ duration: 0.8 }}
+                  transition={{ duration: 0.6 }}
                   className="w-full h-full"
                 >
                   <ResponsiveContainer width="100%" height={350}>
                     <LineChart data={engagementData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.1} />
-                      <XAxis dataKey="name" stroke="#9CA3AF" style={{ fontSize: '12px' }} />
-                      <YAxis stroke="#9CA3AF" style={{ fontSize: '12px' }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#64748b" opacity={0.15} />
+                      <XAxis dataKey="name" stroke="#94a3b8" style={{ fontSize: '12px' }} />
+                      <YAxis stroke="#94a3b8" style={{ fontSize: '12px' }} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#1F2937',
-                          border: 'none',
+                          backgroundColor: '#0f1523',
+                          border: '1px solid rgba(255,255,255,0.12)',
                           borderRadius: '12px',
                           color: '#fff',
-                          boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)'
                         }}
                       />
-                      <Line 
-                        type="monotone" 
-                        dataKey="users" 
-                        stroke="#7C3AED" 
-                        strokeWidth={3} 
-                        dot={{ fill: '#7C3AED', r: 6, strokeWidth: 2, stroke: '#fff' }}
-                        activeDot={{ r: 8, strokeWidth: 0 }}
+                      <Line
+                        type="monotone"
+                        dataKey="users"
+                        stroke="#4f75ff"
+                        strokeWidth={3}
+                        dot={{ fill: '#4f75ff', r: 5, strokeWidth: 2, stroke: '#fff' }}
+                        activeDot={{ r: 7, strokeWidth: 0, fill: '#1b36b6' }}
                         isAnimationActive={false}
                       />
                     </LineChart>
@@ -321,50 +302,40 @@ export function AdminDashboard() {
         </div>
       </div>
 
-
       <motion.div
-        className="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-6"
+        className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 p-6 shadow-xs dark:shadow-none"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.6 }}
+        transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <h2 className="text-xl text-gray-900 dark:text-white mb-6" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 600 }}>
-          Recent Activity
-        </h2>
-        <div className="relative overflow-hidden rounded-xl bg-gray-50 dark:bg-gray-800/50 p-12 flex flex-col items-center justify-center text-center border-2 border-dashed border-gray-200 dark:border-gray-700">
-          <motion.div
-            animate={{ 
-              scale: [1, 1.1, 1],
-              rotate: [0, 5, -5, 0]
-            }}
-            transition={{ 
-              duration: 4,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-            className="w-20 h-20 bg-gradient-to-br from-blue-900/20 to-purple-700/20 rounded-full flex items-center justify-center mb-6"
-          >
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-900 to-purple-700 rounded-full flex items-center justify-center shadow-lg">
-              <TrendingUp className="w-6 h-6 text-white" />
-            </div>
-          </motion.div>
-          
-          <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2" style={{ fontFamily: 'Poppins, sans-serif' }}>
+        <AnimatedText
+          text="Recent Activity"
+          as="h2"
+          align="left"
+          className="mb-7"
+          underlineHeight="h-[2px]"
+          textClassName="font-[var(--font-display)] text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+        />
+        <div className="relative overflow-hidden rounded-xl bg-[#f7f8fa] dark:bg-[#0f1523] p-12 flex flex-col items-center justify-center text-center border border-dashed border-slate-300 dark:border-white/15">
+          <div className="w-16 h-16 bg-[#eef2ff] dark:bg-[#4f75ff]/15 rounded-2xl flex items-center justify-center mb-5">
+            <TrendingUp className="w-7 h-7 text-[#1b36b6] dark:text-[#86a2ff]" />
+          </div>
+
+          <h3 className="text-xl font-bold text-slate-950 dark:text-white mb-2">
             Real-time Activity Feed
           </h3>
-          <p className="text-gray-500 dark:text-gray-400 max-w-sm" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-sm">
             We're currently building a live synchronization system to track every club activity as it happens.
           </p>
-          
-          <div className="mt-8 flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-xs font-bold uppercase tracking-wider">
+
+          <div className="mt-6 flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#eef2ff] dark:bg-[#4f75ff]/15 text-[#1b36b6] dark:text-[#86a2ff] text-xs font-bold uppercase tracking-wider">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4f75ff] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1b36b6] dark:bg-[#4f75ff]"></span>
             </span>
             Coming Soon
           </div>
         </div>
-
       </motion.div>
     </div>
   );

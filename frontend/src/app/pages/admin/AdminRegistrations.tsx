@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
+import { AnimatedText } from "../../components/ui/animated-text";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Search,
@@ -683,13 +684,14 @@ export function AdminRegistrations() {
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1
-              className="text-3xl text-gray-900 dark:text-white mb-2"
-              style={{ fontFamily: "Poppins, sans-serif", fontWeight: 700 }}
-            >
-              Registrations
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400" style={{ fontFamily: "Open Sans, sans-serif" }}>
+            <AnimatedText
+              text="Registrations"
+              as="h1"
+              align="left"
+              className="mb-3"
+              textClassName="font-[var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+            />
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
               Manage event registrations, teams, and custom form answers
             </p>
           </div>

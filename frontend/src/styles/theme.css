@@ -561,3 +561,43 @@ html.theme-switching aside {
     color 200ms ease,
     border-color 200ms ease !important;
 }
+
+/* Harmonize Admin Panel surfaces & accents with the main English Club Light/Dark theme */
+.dark .admin-shell .dark\:bg-gray-950 {
+  background-color: #090d16;
+}
+.dark .admin-shell .dark\:bg-gray-900 {
+  background-color: #111827;
+}
+.dark .admin-shell .dark\:bg-gray-800 {
+  background-color: #0f1523;
+}
+.dark .admin-shell .dark\:border-gray-800,
+.dark .admin-shell .dark\:border-gray-700 {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.admin-shell .bg-gray-50 {
+  background-color: #f7f8fa;
+}
+.admin-shell .from-blue-900.to-purple-700,
+.admin-shell .from-blue-700.to-purple-700,
+.admin-shell .from-purple-700.to-indigo-600 {
+  background-image: none;
+  background-color: #1b36b6;
+}
+.admin-shell .from-blue-900.to-purple-700:hover,
+.admin-shell .from-blue-700.to-purple-700:hover,
+.admin-shell .from-purple-700.to-indigo-600:hover {
+  background-color: #162d99;
+}
+.dark .admin-shell .from-blue-900.to-purple-700,
+.dark .admin-shell .from-blue-700.to-purple-700,
+.dark .admin-shell .from-purple-700.to-indigo-600 {
+  background-image: none;
+  background-color: #4f75ff;
+}
+.dark .admin-shell .from-blue-900.to-purple-700:hover,
+.dark .admin-shell .from-blue-700.to-purple-700:hover,
+.dark .admin-shell .from-purple-700.to-indigo-600:hover {
+  background-color: #3f64f0;
+}

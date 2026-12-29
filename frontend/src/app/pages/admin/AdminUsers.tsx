@@ -1,4 +1,6 @@
 import { motion, AnimatePresence } from "motion/react";
+import { AnimatedText } from "../../components/ui/animated-text";
+import { LiquidMetalButton } from "../../components/ui/liquid-metal-button";
 import { useState, useEffect } from "react";
 import {
   Plus,
@@ -506,10 +508,14 @@ export function AdminUsers() {
         {/* Top Header & Tab Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-1 sm:mb-2">
-              User & Role Management
-            </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <AnimatedText
+              text="User & Role Management"
+              as="h1"
+              align="left"
+              className="mb-3"
+              textClassName="font-[var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+            />
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Manage user login credentials, system roles, and custom granular permissions
             </p>
           </div>
@@ -520,28 +526,30 @@ export function AdminUsers() {
                 {selectedUserIds.length > 0 && (
                   <button
                     onClick={() => setDeleteMultipleConfirm(true)}
-                    className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-all shadow-lg shadow-red-500/20 text-sm"
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-all text-sm cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                     Delete Selected ({selectedUserIds.length})
                   </button>
                 )}
-                <button
+                <LiquidMetalButton
                   onClick={openAddUserModal}
-                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-900 to-purple-700 text-white font-bold hover:shadow-lg transition-all text-sm"
+                  size="sm"
+                  label="Add User Account"
                 >
-                  <Plus className="w-5 h-5" />
-                  Add User Account
-                </button>
+                  <Plus className="w-4 h-4" />
+                  <span>Add User Account</span>
+                </LiquidMetalButton>
               </>
             ) : (
-              <button
+              <LiquidMetalButton
                 onClick={openCreateRoleModal}
-                className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-600 text-white font-bold hover:shadow-lg transition-all text-sm"
+                size="sm"
+                label="Create Custom Role"
               >
-                <Plus className="w-5 h-5" />
-                Create Custom Role
-              </button>
+                <Plus className="w-4 h-4" />
+                <span>Create Custom Role</span>
+              </LiquidMetalButton>
             )}
           </div>
         </div>

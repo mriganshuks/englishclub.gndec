@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { AnimatedText } from "../../components/ui/animated-text";
 import { 
   Trophy, 
   Users, 
@@ -254,11 +255,16 @@ export function AdminPeoplesChoice() {
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h1 className="text-4xl text-gray-900 dark:text-white mb-2 flex items-center gap-3" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 800 }}>
-            <Trophy className="w-10 h-10 text-yellow-500" />
-            People's Choice Awards
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+          <div className="flex items-center gap-3 mb-3">
+            <Trophy className="w-8 h-8 text-amber-500 shrink-0" />
+            <AnimatedText
+              text="People's Choice Awards"
+              as="h1"
+              align="left"
+              textClassName="font-[var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+            />
+          </div>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
             Live voting monitor and control panel
           </p>
         </div>

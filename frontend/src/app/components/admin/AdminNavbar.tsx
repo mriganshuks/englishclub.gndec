@@ -61,38 +61,36 @@ export function AdminNavbar({ onOpenMobileMenu }: AdminNavbarProps) {
 
 
   return (
-    <header className="sticky top-0 z-30 bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-800">
-      <div className="px-4 sm:px-6 py-4">
+    <header className="sticky top-0 z-30 bg-white/90 dark:bg-[#090d16]/85 backdrop-blur-md border-b border-slate-200 dark:border-white/10">
+      <div className="px-4 sm:px-6 py-3.5">
         <div className="flex items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-3 flex-1 max-w-2xl">
             {onOpenMobileMenu && (
               <button
                 onClick={onOpenMobileMenu}
-                className="lg:hidden p-3 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors shrink-0"
+                className="lg:hidden p-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/80 dark:bg-[#0f1523]/90 text-slate-700 dark:text-slate-200 hover:text-[#1b36b6] dark:hover:text-white transition-colors shrink-0"
                 aria-label="Open Mobile Menu"
               >
                 <Menu className="w-5 h-5" />
               </button>
             )}
-            <div className="lg:hidden flex items-center gap-1.5 shrink-0">
-              <img src="/images/gndec-logo.png" alt="GNDEC Logo" className="w-8 h-8 object-contain p-0.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-white" />
-              <img src="/images/logo.png" alt="English Club Logo" className="w-8 h-8 object-contain p-0.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-white" />
-            </div>
+            <Link to="/" className="lg:hidden flex items-center shrink-0">
+              <img src="/images/logo-emblem.png" alt="English Club Logo" className="h-8 w-auto object-contain" />
+            </Link>
             <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="w-full pl-12 pr-10 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-sm sm:text-base outline-none"
-                style={{ fontFamily: 'Open Sans, sans-serif' }}
+                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-[#f7f8fa] dark:bg-[#0f1523] text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-[#1b36b6] dark:focus:ring-[#4f75ff] focus:border-transparent transition-all text-sm outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg transition-colors"
                   aria-label="Clear search"
                 >
                   <X className="w-4 h-4" />
@@ -101,44 +99,40 @@ export function AdminNavbar({ onOpenMobileMenu }: AdminNavbarProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               onClick={toggleTheme}
-              className="p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors relative"
-              aria-label="Toggle theme"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100/80 dark:bg-[#0f1523]/90 text-slate-700 dark:text-slate-200 hover:text-[#1b36b6] dark:hover:text-white hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/60 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
-              {theme === "light" ? (
-                <Moon className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+              {theme === "dark" ? (
+                <Sun className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               ) : (
-                <Sun className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                <Moon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               )}
             </button>
-
-            {/* <button className="p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors relative">
-              <Bell className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
-            </button> */}
 
             <div className="relative">
               <button
                 onClick={() => setIsProfileOpen(!isProfileOpen)}
-                className="flex items-center gap-3 px-4 py-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
               >
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-900 to-purple-700 flex items-center justify-center overflow-hidden border border-gray-200">
+                <div className="w-9 h-9 rounded-full bg-[#1b36b6] dark:bg-[#4f75ff] flex items-center justify-center overflow-hidden border border-slate-200 dark:border-white/15 shrink-0">
                   {adminProfilePic ? (
                     <img 
                       src={supabase.storage.from('profile_pictures').getPublicUrl(adminProfilePic).data.publicUrl} 
                       className="w-full h-full object-cover" 
                     />
                   ) : (
-                    <User className="w-5 h-5 text-white" />
+                    <User className="w-4 h-4 text-white" />
                   )}
                 </div>
                 <div className="hidden md:block text-left">
-                  <div className="text-sm text-gray-900 dark:text-white" style={{ fontFamily: 'Open Sans, sans-serif', fontWeight: 600 }}>
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white leading-tight">
                     {adminName}
                   </div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
                     {adminEmail}
                   </div>
                 </div>
@@ -152,7 +146,7 @@ export function AdminNavbar({ onOpenMobileMenu }: AdminNavbarProps) {
                       onClick={() => setIsProfileOpen(false)}
                     />
                     <motion.div
-                      className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xl z-50"
+                      className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 shadow-xl z-50"
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
@@ -161,19 +155,17 @@ export function AdminNavbar({ onOpenMobileMenu }: AdminNavbarProps) {
                         <Link
                           to="/admin/settings"
                           onClick={() => setIsProfileOpen(false)}
-                          className="w-full flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-left transition-colors"
-                          style={{ fontFamily: 'Open Sans, sans-serif' }}
+                          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] text-left transition-colors"
                         >
-                          <SettingsIcon className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-                          <span className="text-sm text-gray-700 dark:text-gray-300">Settings</span>
+                          <SettingsIcon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                          <span className="text-sm font-medium text-slate-700 dark:text-slate-200">Settings</span>
                         </Link>
                         <button
                           onClick={logout}
-                          className="w-full flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-left transition-colors"
-                          style={{ fontFamily: 'Open Sans, sans-serif' }}
+                          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 text-left transition-colors cursor-pointer"
                         >
                           <LogOut className="w-4 h-4 text-red-600 dark:text-red-400" />
-                          <span className="text-sm text-red-600 dark:text-red-400">Logout</span>
+                          <span className="text-sm font-medium text-red-600 dark:text-red-400">Logout</span>
                         </button>
                       </div>
                     </motion.div>

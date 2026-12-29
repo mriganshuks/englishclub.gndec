@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router";
-import { supabase } from "../../../lib/supabase";
+import { useNavigate, useLocation, Link } from "react-router";
 import { useAuth } from "../../context/AuthContext";
 import { motion } from "motion/react";
-import { LogIn, User, Lock, AlertCircle, Loader2, Eye, EyeOff } from "lucide-react";
+import { LogIn, User, Lock, AlertCircle, Loader2, Eye, EyeOff, Sun, Moon, ArrowLeft } from "lucide-react";
 import { userService } from "../../../services/userService";
 import { PageTitle } from "../../components/PageTitle";
+import { useTheme } from "../../components/ThemeProvider";
+import { AnimatedText } from "../../components/ui/animated-text";
+import { LiquidMetalButton } from "../../components/ui/liquid-metal-button";
 
 export function LoginPage() {
   const [username, setUsername] = useState("");
@@ -14,6 +16,7 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { login, isAuthenticated } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -51,38 +54,64 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#f7f8fa] dark:bg-[#090d16] text-slate-950 dark:text-white flex flex-col items-center justify-center p-6 relative transition-colors">
       <PageTitle />
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
+
+      <div className="fixed top-4 inset-x-4 sm:top-6 sm:inset-x-6 flex items-center justify-between pointer-events-none">
+        <Link
+          to="/"
+          className="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0f1523]/90 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-[#1b36b6] dark:hover:text-white transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Website</span>
+        </Link>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          className="pointer-events-auto w-10 h-10 rounded-xl border border-slate-200 dark:border-white/15 bg-white/90 dark:bg-[#0f1523]/90 text-slate-700 dark:text-slate-200 hover:text-[#1b36b6] dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+        >
+          {theme === "dark" ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+        </button>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
         className="max-w-md w-full"
       >
-        <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-800 p-8">
-          <div className="flex flex-col items-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-900 to-purple-700 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-purple-200 dark:shadow-none">
-              <LogIn className="w-8 h-8 text-white" />
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white" style={{ fontFamily: 'Outfit, sans-serif' }}>
-              Admin Login
-            </h1>
-            <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
-              Enter your credentials to access the panel
+        <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm dark:shadow-none border border-slate-200 dark:border-white/10 p-8 sm:p-9">
+          <div className="flex flex-col items-center mb-8 text-center">
+            <img
+              src="/images/logo-emblem.png"
+              alt="English Club Logo"
+              className="h-14 w-auto object-contain mb-4"
+            />
+            <AnimatedText
+              text="Admin Login"
+              as="h1"
+              align="center"
+              className="mb-3"
+              textClassName="font-[var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+            />
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+              Sign in with your English Club admin credentials
             </p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 ml-1">
+              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 ml-0.5">
                 Username
               </label>
               <div className="relative">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all outline-none"
+                  className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 dark:border-white/15 bg-[#f7f8fa] dark:bg-[#0f1523] text-slate-950 dark:text-white focus:ring-2 focus:ring-[#1b36b6] dark:focus:ring-[#4f75ff] focus:border-transparent transition-all outline-none"
                   placeholder="admin_user"
                   required
                 />
@@ -90,58 +119,62 @@ export function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 ml-1">
+              <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 ml-0.5">
                 Password
               </label>
-               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-12 pr-12 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all outline-none"
+                  className="w-full pl-11 pr-12 py-3 rounded-xl border border-slate-200 dark:border-white/15 bg-[#f7f8fa] dark:bg-[#0f1523] text-slate-950 dark:text-white focus:ring-2 focus:ring-[#1b36b6] dark:focus:ring-[#4f75ff] focus:border-transparent transition-all outline-none"
                   placeholder="••••••••"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
                 >
                   {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
+                    <EyeOff className="w-4 h-4" />
                   ) : (
-                    <Eye className="w-5 h-5" />
+                    <Eye className="w-4 h-4" />
                   )}
                 </button>
               </div>
             </div>
 
             {error && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
-                className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm"
+                className="flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 text-sm"
               >
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{error}</span>
               </motion.div>
             )}
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full py-3.5 bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 text-white rounded-xl font-bold transition-all shadow-lg shadow-purple-200 dark:shadow-none flex items-center justify-center gap-2 disabled:opacity-70"
-            >
-              {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <>
-                  <LogIn className="w-5 h-5" />
-                  Sign In
-                </>
-              )}
-            </button>
+            <div className="pt-1">
+              <LiquidMetalButton
+                type="submit"
+                disabled={isLoading}
+                fullWidth
+                size="lg"
+                label="Sign In"
+              >
+                {isLoading ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4" />
+                    <span>Sign In</span>
+                  </>
+                )}
+              </LiquidMetalButton>
+            </div>
           </form>
         </div>
       </motion.div>

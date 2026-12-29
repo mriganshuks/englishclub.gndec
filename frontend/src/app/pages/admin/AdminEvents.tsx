@@ -9,6 +9,8 @@ import { recruitmentServices } from "../../../services/recruitmentServices";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../../lib/supabase";
 import { AdminFeedbackModal } from "../../components/admin/AdminFeedbackModal";
+import { AnimatedText } from "../../components/ui/animated-text";
+import { LiquidMetalButton } from "../../components/ui/liquid-metal-button";
 
 interface Event {
   id: number;
@@ -670,25 +672,29 @@ export function AdminEvents() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl text-gray-900 dark:text-white mb-1 sm:mb-2" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700 }}>
-              Events Management
-            </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+            <AnimatedText
+              text="Events Management"
+              as="h1"
+              align="left"
+              className="mb-3"
+              textClassName="font-[var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+            />
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Create and manage club events & registration forms
             </p>
           </div>
           <div className="flex items-center gap-3">
-              <div className="flex items-center bg-gray-100 dark:bg-gray-800 p-1 rounded-xl border border-gray-200 dark:border-gray-700">
+              <div className="flex items-center bg-slate-100 dark:bg-[#0f1523] p-1 rounded-xl border border-slate-200 dark:border-white/10">
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white dark:bg-gray-700 text-purple-600 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+                  className={`p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'grid' ? 'bg-white dark:bg-[#111827] text-[#1b36b6] dark:text-[#86a2ff] shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
                   title="Grid View"
                 >
                   <LayoutGrid className="w-5 h-5" />
                 </button>
                 <button
                   onClick={() => setViewMode('list')}
-                  className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white dark:bg-gray-700 text-purple-600 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+                  className={`p-2 rounded-lg transition-all cursor-pointer ${viewMode === 'list' ? 'bg-white dark:bg-[#111827] text-[#1b36b6] dark:text-[#86a2ff] shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
                   title="List View"
                 >
                   <List className="w-5 h-5" />
@@ -696,14 +702,14 @@ export function AdminEvents() {
               </div>
 
               {hasPermission('WRITE_EVENTS') && (
-                <button
+                <LiquidMetalButton
                   onClick={() => openModal()}
-                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-900 to-purple-700 text-white hover:shadow-lg hover:shadow-purple-500/50 transition-all text-xs sm:text-sm font-semibold cursor-pointer"
-                  style={{ fontFamily: 'Open Sans, sans-serif' }}
+                  size="sm"
+                  label="Create Event"
                 >
-                  <Plus className="w-5 h-5" />
-                  Create Event
-                </button>
+                  <Plus className="w-4 h-4" />
+                  <span>Create Event</span>
+                </LiquidMetalButton>
               )}
           </div>
         </div>

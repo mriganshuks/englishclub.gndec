@@ -5,6 +5,8 @@ import { toast, Toaster } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { memberService } from "../../../services/memberService";
 import { supabase } from "../../../lib/supabase";
+import { AnimatedText } from "../../components/ui/animated-text";
+import { LiquidMetalButton } from "../../components/ui/liquid-metal-button";
 
 interface Member {
   member_id: string;
@@ -973,31 +975,36 @@ export function AdminMembers() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl text-gray-900 dark:text-white mb-1 sm:mb-2" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700 }}>
-              Club Members
-            </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+            <AnimatedText
+              text="Club Members"
+              as="h1"
+              align="left"
+              className="mb-3"
+              textClassName="font-[var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+            />
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Manage English Club members and their information
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {selectedIds.length > 0 && hasPermission('DELETE_MEMBERS') && (
               <button
                 onClick={handleBulkDelete}
-                className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-all shadow-lg shadow-red-500/30 text-xs sm:text-sm font-semibold"
+                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white hover:bg-red-700 transition-all text-xs sm:text-sm font-semibold cursor-pointer"
               >
-                <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                <Trash2 className="w-4 h-4" />
                 Delete Selected ({selectedIds.length})
               </button>
             )}
             {hasPermission('WRITE_MEMBERS') && (
-              <button
+              <LiquidMetalButton
                 onClick={() => openModal()}
-                className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-900 to-purple-700 text-white hover:shadow-lg hover:shadow-purple-500/50 transition-all text-xs sm:text-sm font-semibold"
+                size="sm"
+                label="Add Member"
               >
-                <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
-                Add Member
-              </button>
+                <Plus className="w-4 h-4" />
+                <span>Add Member</span>
+              </LiquidMetalButton>
             )}
           </div>
         </div>

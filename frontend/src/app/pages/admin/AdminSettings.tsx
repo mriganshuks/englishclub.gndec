@@ -10,6 +10,7 @@ import { supabase } from "../../../lib/supabase";
 import { Camera, Loader2 } from "lucide-react";
 
 import { useAdminSearch } from "../../context/AdminSearchContext";
+import { AnimatedText } from "../../components/ui/animated-text";
 
 export function AdminSettings() {
   const { userId } = useAuth();
@@ -165,10 +166,14 @@ export function AdminSettings() {
       <Toaster position="top-right" />
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl text-gray-900 dark:text-white mb-2" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 700 }}>
-            Settings
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400" style={{ fontFamily: 'Open Sans, sans-serif' }}>
+          <AnimatedText
+            text="Settings"
+            as="h1"
+            align="left"
+            className="mb-3"
+            textClassName="font-[var(--font-display)] text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white"
+          />
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
             Manage your account settings and preferences
           </p>
         </div>
