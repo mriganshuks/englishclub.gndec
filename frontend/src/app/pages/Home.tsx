@@ -25,9 +25,9 @@ import {
   mergePublications,
 } from "../../lib/contentUtils";
 
-const DEFAULT_ACTIVE_MEMBERS_FLOOR = (() => {
+const FALLBACK_ACTIVE_MEMBERS = (() => {
   const configured = Number(import.meta.env.VITE_ACTIVE_MEMBERS_COUNT);
-  return Number.isFinite(configured) && configured >= 98 ? Math.floor(configured) : 98;
+  return Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : 0;
 })();
 
 function AnimatedStatNumber({
@@ -112,7 +112,7 @@ const MISSION_COMMITMENTS = [
 export function Home() {
   const [events, setEvents] = useState<ClubEvent[]>([]);
   const [articles, setArticles] = useState<Submission[]>([]);
-  const [activeMembers, setActiveMembers] = useState<number>(DEFAULT_ACTIVE_MEMBERS_FLOOR);
+  const [activeMembers, setActiveMembers] = useState<number>(FALLBACK_ACTIVE_MEMBERS);
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [statsInView, setStatsInView] = useState(false);
   const statsRef = useRef<HTMLElement | null>(null);
@@ -120,11 +120,12 @@ export function Home() {
   const loadHomeData = useCallback(async (isInitial = false) => {
     if (isInitial) setLoadingFeed(true);
     try {
-      const [eventsRes, articlesRes, membersRes, settingsRes, supabaseSettingsRes] =
+      const [eventsRes, articlesRes, membersRes, supabaseMembersCountRes, settingsRes, supabaseSettingsRes] =
         await Promise.allSettled([
           eventService.getAllEvents(),
           submissionService.getApprovedSubmissions(),
           memberService.getAllMembers(),
+          supabase.from("members").select("*", { count: "exact", head: true }),
           settingsServices.getSettings(),
           supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
         ]);
@@ -143,6 +144,15 @@ export function Home() {
         setArticles(sortedArticles);
       }
 
+      const apiMembersCount =
+        membersRes.status === "fulfilled" && Array.isArray(membersRes.value)
+          ? membersRes.value.length
+          : NaN;
+      const directSupabaseCount =
+        supabaseMembersCountRes.status === "fulfilled" &&
+        typeof supabaseMembersCountRes.value?.count === "number"
+          ? supabaseMembersCountRes.value.count
+          : NaN;
       const apiSettingsCount =
         settingsRes.status === "fulfilled" ? Number(settingsRes.value?.activeMembersCount) : NaN;
       const dbSettingsCount =
@@ -152,17 +162,17 @@ export function Home() {
                 ?.active_members_count
             )
           : NaN;
-      const dbMembersCount =
-        membersRes.status === "fulfilled" && Array.isArray(membersRes.value)
-          ? membersRes.value.length
-          : 0;
 
-      if (Number.isFinite(apiSettingsCount) && apiSettingsCount > 0) {
-        setActiveMembers(Math.max(Math.floor(apiSettingsCount), DEFAULT_ACTIVE_MEMBERS_FLOOR));
+      if (Number.isFinite(apiMembersCount)) {
+        setActiveMembers(apiMembersCount);
+      } else if (Number.isFinite(directSupabaseCount)) {
+        setActiveMembers(directSupabaseCount);
+      } else if (Number.isFinite(apiSettingsCount) && apiSettingsCount > 0) {
+        setActiveMembers(Math.floor(apiSettingsCount));
       } else if (Number.isFinite(dbSettingsCount) && dbSettingsCount > 0) {
-        setActiveMembers(Math.max(Math.floor(dbSettingsCount), DEFAULT_ACTIVE_MEMBERS_FLOOR));
+        setActiveMembers(Math.floor(dbSettingsCount));
       } else {
-        setActiveMembers(Math.max(dbMembersCount, DEFAULT_ACTIVE_MEMBERS_FLOOR));
+        setActiveMembers(FALLBACK_ACTIVE_MEMBERS);
       }
     } finally {
       if (isInitial) setLoadingFeed(false);

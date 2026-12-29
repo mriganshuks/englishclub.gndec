@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "motion/react";
 import { useState, useEffect, useRef, useMemo } from "react";
-import { Plus, Edit2, Trash2, X, Instagram, Linkedin, Mail, Github, Loader2, User as UserIcon, CheckCircle2, Circle, ZoomIn, ZoomOut, Users as UsersIcon, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Edit2, Trash2, X, Instagram, Linkedin, Mail, Github, Loader2, User as UserIcon, CheckCircle2, Circle, ZoomIn, ZoomOut, Users as UsersIcon } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { useAuth } from "../../context/AuthContext";
 import { memberService } from "../../../services/memberService";
@@ -367,7 +367,6 @@ export function AdminMembers() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>("ALL");
-  const [collapsedTeams, setCollapsedTeams] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setSearchPlaceholder("Search members by name, URN, CRN, year, team, email, WhatsApp...");
@@ -957,41 +956,22 @@ export function AdminMembers() {
     return { entries, coreCount };
   }, [members]);
 
-  const groupedMembers = useMemo(() => {
-    if (selectedTeamFilter === "CORE") {
-      return [
-        {
-          teamName: "Core Team",
-          members: sortMembersByHierarchy(filteredMembersList),
-        },
-      ].filter((g) => g.members.length > 0);
-    }
+  const displayedMembers = useMemo(
+    () => sortMembersByHierarchy(filteredMembersList),
+    [filteredMembersList]
+  );
 
-    const map = new Map<string, Member[]>();
-    for (const m of filteredMembersList) {
-      const team = normalizeTeamName(m.member_club_department);
-      if (!map.has(team)) map.set(team, []);
-      map.get(team)!.push(m);
-    }
+  const activeSectionTitle =
+    selectedTeamFilter === "ALL"
+      ? "All Members"
+      : selectedTeamFilter === "CORE"
+        ? "Core Team"
+        : selectedTeamFilter;
 
-    return Array.from(map.entries())
-      .map(([teamName, list]) => ({
-        teamName,
-        members: sortMembersByHierarchy(list),
-      }))
-      .sort((a, b) => {
-        if (a.teamName === "General / Unassigned") return 1;
-        if (b.teamName === "General / Unassigned") return -1;
-        if (b.members.length !== a.members.length) {
-          return b.members.length - a.members.length;
-        }
-        return a.teamName.localeCompare(b.teamName);
-      });
-  }, [filteredMembersList, selectedTeamFilter]);
-
-  const toggleTeamCollapse = (teamName: string) => {
-    setCollapsedTeams((prev) => ({ ...prev, [teamName]: !prev[teamName] }));
-  };
+  const displayedCoreCount = useMemo(
+    () => displayedMembers.filter((m) => isCorePosition(m.member_postion)).length,
+    [displayedMembers]
+  );
 
   const selectAll = () => setSelectedIds(filteredMembersList.map(m => m.member_id));
   const unselectAll = () => setSelectedIds([]);
@@ -1116,7 +1096,7 @@ export function AdminMembers() {
                   : "bg-white dark:bg-[#111827] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/50"
               }`}
             >
-              <span>All Teams</span>
+              <span>All Members</span>
               <span
                 className={`px-2 py-0.5 rounded-md text-xs tabular-nums ${
                   selectedTeamFilter === "ALL"
@@ -1208,129 +1188,107 @@ export function AdminMembers() {
             <Loader2 className="w-10 h-10 text-[#1b36b6] dark:text-[#4f75ff] animate-spin" />
             <p className="text-sm text-slate-500 dark:text-slate-400">Loading members...</p>
           </div>
-        ) : groupedMembers.length === 0 ? (
+        ) : displayedMembers.length === 0 ? (
           <div className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 py-16 px-6 text-center">
             <p className="text-base font-semibold text-slate-900 dark:text-white">No matching members found</p>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Try clearing your search or switching to All Teams.
+              Try clearing your search or switching to All Members.
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
-            {groupedMembers.map((group) => {
-              const isCollapsed = Boolean(collapsedTeams[group.teamName]);
-              const groupCoreCount = group.members.filter((m) => isCorePosition(m.member_postion)).length;
-              return (
-                <div
-                  key={group.teamName}
-                  className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs dark:shadow-none"
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleTeamCollapse(group.teamName)}
-                    className="w-full px-5 py-4 bg-[#f7f8fa] dark:bg-[#0f1523] border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-4 hover:bg-slate-100/80 dark:hover:bg-white/[0.04] transition-colors cursor-pointer text-left"
-                  >
-                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                      {isCollapsed ? (
-                        <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                      )}
-                      <UsersIcon className="w-4 h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                      <h2 className="font-[var(--font-display)] text-base sm:text-lg font-extrabold tracking-tight text-slate-950 dark:text-white">
-                        {group.teamName}
-                      </h2>
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-[#eef2ff] dark:bg-[#4f75ff]/20 text-[#1b36b6] dark:text-[#86a2ff]">
-                        {group.members.length} {group.members.length === 1 ? "Member" : "Members"}
-                      </span>
-                      {group.teamName !== "Core Team" && groupCoreCount > 0 && (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[#1b36b6] dark:bg-[#4f75ff] text-white">
-                          {groupCoreCount} Core
-                        </span>
-                      )}
-                    </div>
-                  </button>
+          <div className="rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs dark:shadow-none">
+            <div className="px-5 py-4 bg-[#f7f8fa] dark:bg-[#0f1523] border-b border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <UsersIcon className="w-4 h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                <h2 className="font-[var(--font-display)] text-base sm:text-lg font-extrabold tracking-tight text-slate-950 dark:text-white">
+                  {activeSectionTitle}
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-[#eef2ff] dark:bg-[#4f75ff]/20 text-[#1b36b6] dark:text-[#86a2ff]">
+                  {displayedMembers.length} {displayedMembers.length === 1 ? "Member" : "Members"}
+                </span>
+                {selectedTeamFilter !== "CORE" && displayedCoreCount > 0 && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[#1b36b6] dark:bg-[#4f75ff] text-white">
+                    {displayedCoreCount} Core
+                  </span>
+                )}
+              </div>
+            </div>
 
-                  {!isCollapsed && (
-                    <div className="overflow-x-auto">
-                      <table className="w-full">
-                        <thead className="bg-slate-50/70 dark:bg-[#0f1523]/60 border-b border-slate-200 dark:border-white/10">
-                          <tr>
-                            {isSelectionMode && <th className="px-4 py-3.5 text-left w-10"></th>}
-                            <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Name</th>
-                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Position</th>
-                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">URN</th>
-                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">CRN</th>
-                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Year</th>
-                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Team</th>
-                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Email</th>
-                            <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Contact (WhatsApp)</th>
-                            <th className="px-5 py-3.5 text-right text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-200/80 dark:divide-white/10">
-                          {group.members.map((member) => {
-                            const isCore = isCorePosition(member.member_postion);
-                            return (
-                              <tr
-                                key={member.member_id}
-                                className={`hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors ${
-                                  selectedIds.includes(member.member_id)
-                                    ? 'bg-blue-50/60 dark:bg-[#4f75ff]/10'
-                                    : isCore
-                                      ? 'bg-[#eef2ff]/45 dark:bg-[#4f75ff]/[0.07]'
-                                      : ''
-                                }`}
-                              >
-                                {isSelectionMode && (
-                                  <td className="px-4 py-3.5">
-                                    <button onClick={() => toggleSelect(member.member_id)} className="cursor-pointer">
-                                      {selectedIds.includes(member.member_id) ? (
-                                        <CheckCircle2 className="w-5 h-5 text-[#1b36b6] dark:text-[#4f75ff]" />
-                                      ) : (
-                                        <Circle className="w-5 h-5 text-slate-300 dark:text-slate-600" />
-                                      )}
-                                    </button>
-                                  </td>
-                                )}
-                                <td className="px-5 py-3.5 font-semibold text-slate-950 dark:text-white whitespace-nowrap">{member.member_name}</td>
-                                <td className="px-4 py-3.5 whitespace-nowrap">
-                                  <span
-                                    className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ${
-                                      isCore
-                                        ? 'bg-[#1b36b6] dark:bg-[#4f75ff] text-white'
-                                        : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300'
-                                    }`}
-                                  >
-                                    {formatPositionLabel(member.member_postion)}
-                                  </span>
-                                </td>
-                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">{member.member_urn}</td>
-                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">{member.member_crn || '—'}</td>
-                                <td className="px-4 py-3.5 text-sm font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">{getMemberYear(member)}</td>
-                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">{normalizeTeamName(member.member_club_department)}</td>
-                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">{member.member_email}</td>
-                                <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">{member.socials?.whatsapp || '—'}</td>
-                                <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                                  <div className="flex justify-end gap-1.5">
-                                    {hasPermission('UPDATE_MEMBERS') && (
-                                      <button onClick={() => openModal(member)} className="p-2 text-[#1b36b6] dark:text-[#86a2ff] hover:bg-[#eef2ff] dark:hover:bg-[#4f75ff]/15 rounded-lg transition-colors cursor-pointer" title="Edit Member"><Edit2 className="w-4 h-4" /></button>
-                                    )}
-                                    {hasPermission('DELETE_MEMBERS') && (
-                                      <button onClick={() => handleDelete(member.member_id)} className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors cursor-pointer" title="Delete Member"><Trash2 className="w-4 h-4" /></button>
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-slate-50/70 dark:bg-[#0f1523]/60 border-b border-slate-200 dark:border-white/10">
+                  <tr>
+                    {isSelectionMode && <th className="px-4 py-3.5 text-left w-10"></th>}
+                    <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Name</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Position</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">URN</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">CRN</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Year</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Team</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Email</th>
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Contact (WhatsApp)</th>
+                    <th className="px-5 py-3.5 text-right text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/80 dark:divide-white/10">
+                  {displayedMembers.map((member) => {
+                    const isCore = isCorePosition(member.member_postion);
+                    return (
+                      <tr
+                        key={member.member_id}
+                        className={`hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors ${
+                          selectedIds.includes(member.member_id)
+                            ? 'bg-blue-50/60 dark:bg-[#4f75ff]/10'
+                            : isCore
+                              ? 'bg-[#eef2ff]/45 dark:bg-[#4f75ff]/[0.07]'
+                              : ''
+                        }`}
+                      >
+                        {isSelectionMode && (
+                          <td className="px-4 py-3.5">
+                            <button onClick={() => toggleSelect(member.member_id)} className="cursor-pointer">
+                              {selectedIds.includes(member.member_id) ? (
+                                <CheckCircle2 className="w-5 h-5 text-[#1b36b6] dark:text-[#4f75ff]" />
+                              ) : (
+                                <Circle className="w-5 h-5 text-slate-300 dark:text-slate-600" />
+                              )}
+                            </button>
+                          </td>
+                        )}
+                        <td className="px-5 py-3.5 font-semibold text-slate-950 dark:text-white whitespace-nowrap">{member.member_name}</td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ${
+                              isCore
+                                ? 'bg-[#1b36b6] dark:bg-[#4f75ff] text-white'
+                                : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300'
+                            }`}
+                          >
+                            {formatPositionLabel(member.member_postion)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">{member.member_urn}</td>
+                        <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">{member.member_crn || '—'}</td>
+                        <td className="px-4 py-3.5 text-sm font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">{getMemberYear(member)}</td>
+                        <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">{normalizeTeamName(member.member_club_department)}</td>
+                        <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">{member.member_email}</td>
+                        <td className="px-4 py-3.5 text-sm text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">{member.socials?.whatsapp || '—'}</td>
+                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                          <div className="flex justify-end gap-1.5">
+                            {hasPermission('UPDATE_MEMBERS') && (
+                              <button onClick={() => openModal(member)} className="p-2 text-[#1b36b6] dark:text-[#86a2ff] hover:bg-[#eef2ff] dark:hover:bg-[#4f75ff]/15 rounded-lg transition-colors cursor-pointer" title="Edit Member"><Edit2 className="w-4 h-4" /></button>
+                            )}
+                            {hasPermission('DELETE_MEMBERS') && (
+                              <button onClick={() => handleDelete(member.member_id)} className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors cursor-pointer" title="Delete Member"><Trash2 className="w-4 h-4" /></button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
