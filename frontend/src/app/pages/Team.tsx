@@ -59,6 +59,8 @@ const CONVENER: CoreMemberSpec = {
   designation: "CONVENER",
   name: "Mriganshu Kumar Singh",
   matchNames: ["mriganshu kumar singh", "mriganshu"],
+  localPhotoUrl: "/team/mriganshu.jpg",
+  photoPositionClass: "object-top",
   fallbackPhotoKey: "mriganshu_kumar_singh-anchoring_head-1786942190569-nve88.jpeg",
   instagramUrl: "https://www.instagram.com/mriganshuks/",
 };
