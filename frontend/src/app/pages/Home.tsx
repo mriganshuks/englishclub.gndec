@@ -5,7 +5,6 @@ import {
   ArrowDown,
   ArrowRight,
   Calendar,
-  MapPin,
   PenTool,
   Image as ImageIcon,
 } from "lucide-react";
@@ -20,7 +19,6 @@ import {
   formatDisplayDate,
   getEventPosterUrl,
   getEventStatus,
-  getEventVenue,
   isCourtroomEvent,
   mergePublications,
 } from "../../lib/contentUtils";
@@ -427,7 +425,6 @@ export function Home() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
               {displayedEvents.map((event) => {
                 const status = getEventStatus(event.event_date);
-                const venue = getEventVenue(event.event_venue, event.event_name);
                 return (
                   <Link
                     key={event.event_id}
@@ -445,36 +442,21 @@ export function Home() {
                       />
                     </div>
 
-                    <div className="p-3.5 sm:p-5 flex flex-col flex-1 justify-between gap-3 sm:gap-4">
-                      <div className="space-y-1.5 sm:space-y-2">
-                        {status !== "past" && (
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold ${
-                              status === "live"
-                                ? "bg-amber-500 text-slate-950"
-                                : "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
-                            }`}
-                          >
-                            {status === "live" ? "Live Today" : "Upcoming"}
-                          </span>
-                        )}
-                        <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
-                          {event.event_name}
-                        </h3>
-                      </div>
-
-                      <div className="pt-2.5 sm:pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                        <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                          <span className="truncate">{formatDisplayDate(event.event_date)}</span>
-                        </div>
-                        {venue && (
-                          <div className="flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                            <span className="truncate">{venue}</span>
-                          </div>
-                        )}
-                      </div>
+                    <div className="p-3.5 sm:p-5 flex flex-col flex-1 justify-center space-y-1.5 sm:space-y-2">
+                      {status !== "past" && (
+                        <span
+                          className={`inline-block self-start px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold ${
+                            status === "live"
+                              ? "bg-amber-500 text-slate-950"
+                              : "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
+                          }`}
+                        >
+                          {status === "live" ? "Live Today" : "Upcoming"}
+                        </span>
+                      )}
+                      <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                        {event.event_name}
+                      </h3>
                     </div>
                   </Link>
                 );
