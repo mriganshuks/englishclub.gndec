@@ -21,9 +21,49 @@ interface Member {
     instagram?: string;
     linkedin?: string;
     github?: string;
+    whatsapp?: string;
+    year?: string;
   };
   created_at: string;
 }
+
+const getMemberYear = (member: Member): string => {
+  const savedYear = member.socials?.year?.trim();
+  if (savedYear) return savedYear;
+  const sem = Number(member.member_semester || 1);
+  return `D${Math.max(1, Math.min(4, Math.ceil(sem / 2)))}`;
+};
+
+const yearToSemester = (year: string): number => {
+  const cleaned = String(year || "D1").trim().toUpperCase();
+  if (cleaned === "D1") return 1;
+  if (cleaned === "D2") return 3;
+  if (cleaned === "D3") return 5;
+  if (cleaned === "D4") return 7;
+  return 1;
+};
+
+const formatPositionLabel = (pos: string): string =>
+  String(pos || "ACTIVE_MEMBER")
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
+const isCorePosition = (pos: string): boolean => {
+  const upper = String(pos || "").toUpperCase().trim();
+  return Boolean(upper && upper !== "ACTIVE_MEMBER");
+};
+
+const TEAM_OPTIONS = [
+  "Anchoring Team",
+  "Event Management Team",
+  "Creative & Photography Team",
+  "Technical Team",
+  "Promotions Team",
+  "Finance Management Team",
+  "Documentation Team",
+  "Discipline Team",
+];
 
 const parseCSV = (text: string) => {
   const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').map(line => line.trim()).filter(Boolean);
@@ -270,10 +310,10 @@ const getPositionRank = (position: string): number => {
   if (!position) return 99;
   const upperPos = position.toUpperCase().trim();
   if (POSITION_RANK[upperPos]) return POSITION_RANK[upperPos];
-  if (upperPos.includes('HEAD')) return 6.5;
-  if (upperPos.includes('EXECUTIVE')) return 7;
-  if (upperPos.includes('ACTIVE')) return 8;
-  return 9;
+  if (upperPos.includes('HEAD')) return 22.5;
+  if (upperPos.includes('EXECUTIVE')) return 23;
+  if (upperPos.includes('ACTIVE')) return 24;
+  return 99;
 };
 
 const sortMembersByHierarchy = (memberList: Member[]): Member[] => {
@@ -298,7 +338,7 @@ export function AdminMembers() {
   const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   useEffect(() => {
-    setSearchPlaceholder("Search members by name, position, email, URN, CRN...");
+    setSearchPlaceholder("Search members by name, URN, CRN, year, team, email, WhatsApp...");
   }, [setSearchPlaceholder]);
 
   const fetchMembers = async () => {
@@ -333,7 +373,9 @@ export function AdminMembers() {
     member_email: "",
     member_department: "IT",
     member_semester: 1,
+    member_year: "D1",
     member_club_department: "",
+    whatsapp: "",
     instagram: "",
     linkedin: "",
     github: ""
@@ -785,19 +827,22 @@ export function AdminMembers() {
         }
 
         const payload = {
-          member_name: formData.member_name,
+          member_name: formData.member_name.trim(),
           member_postion: formData.member_postion,
           member_profile_picture_key: imageKey,
           member_crn: formData.member_crn ? Number(formData.member_crn) : null,
           member_urn: Number(formData.member_urn),
-          member_email: formData.member_email,
+          member_email: formData.member_email.trim(),
           member_department: formData.member_department,
-          member_semester: Number(formData.member_semester),
-          member_club_department: formData.member_club_department,
+          member_semester: yearToSemester(formData.member_year),
+          member_club_department: formData.member_club_department.trim(),
           socials: {
-            instagram: formData.instagram || undefined,
-            linkedin: formData.linkedin || undefined,
-            github: formData.github || undefined,
+            ...(editingMember?.socials || {}),
+            whatsapp: formData.whatsapp.trim() || undefined,
+            year: formData.member_year || undefined,
+            instagram: formData.instagram.trim() || undefined,
+            linkedin: formData.linkedin.trim() || undefined,
+            github: formData.github.trim() || undefined,
           },
           created_by: userId
         };
@@ -845,7 +890,9 @@ export function AdminMembers() {
       (member.member_department && member.member_department.toLowerCase().includes(q)) ||
       (member.member_club_department && member.member_club_department.toLowerCase().includes(q)) ||
       (member.member_urn && String(member.member_urn).includes(q)) ||
-      (member.member_crn && String(member.member_crn).includes(q))
+      (member.member_crn && String(member.member_crn).includes(q)) ||
+      getMemberYear(member).toLowerCase().includes(q) ||
+      (member.socials?.whatsapp && String(member.socials.whatsapp).toLowerCase().includes(q))
     );
   });
 
@@ -866,16 +913,18 @@ export function AdminMembers() {
       setFormData({
         member_name: member.member_name,
         member_postion: member.member_postion,
-        member_profile_picture_key: member.member_profile_picture_key,
+        member_profile_picture_key: member.member_profile_picture_key || "",
         member_crn: member.member_crn || "",
         member_urn: member.member_urn,
         member_email: member.member_email,
         member_department: member.member_department,
         member_semester: member.member_semester,
-        member_club_department: member.member_club_department,
-        instagram: member.socials.instagram || "",
-        linkedin: member.socials.linkedin || "",
-        github: member.socials.github || ""
+        member_year: getMemberYear(member),
+        member_club_department: member.member_club_department || "",
+        whatsapp: member.socials?.whatsapp || "",
+        instagram: member.socials?.instagram || "",
+        linkedin: member.socials?.linkedin || "",
+        github: member.socials?.github || ""
       });
       setPreviewUrl(member.member_profile_picture_key ? getPublicUrl(member.member_profile_picture_key) : "");
     } else {
@@ -889,7 +938,9 @@ export function AdminMembers() {
         member_email: "",
         member_department: "IT",
         member_semester: 1,
+        member_year: "D1",
         member_club_department: "",
+        whatsapp: "",
         instagram: "",
         linkedin: "",
         github: ""
@@ -988,58 +1039,74 @@ export function AdminMembers() {
                 <table className="w-full">
                   <thead className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
                     <tr>
-                      {isSelectionMode && <th className="px-6 py-4 text-left w-10"></th>}
-                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Profile</th>
-                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Name</th>
-                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Position</th>
-                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Email</th>
-                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Dept / Sem</th>
-                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">CRN</th>
-                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">URN</th>
-                      <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                      {isSelectionMode && <th className="px-4 py-4 text-left w-10"></th>}
+                      <th className="px-5 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Name</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Position</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">URN</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">CRN</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Year</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Team</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Email</th>
+                      <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Contact (WhatsApp)</th>
+                      <th className="px-5 py-4 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                    {filteredMembersList.map((member) => (
-                      <tr key={member.member_id} className={`hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${selectedIds.includes(member.member_id) ? 'bg-blue-50/50 dark:bg-blue-900/10' : ''}`}>
-                        {isSelectionMode && (
-                          <td className="px-6 py-4">
-                            <button onClick={() => toggleSelect(member.member_id)}>
-                              {selectedIds.includes(member.member_id) ? (
-                                <CheckCircle2 className="w-5 h-5 text-blue-600" />
-                              ) : (
-                                <Circle className="w-5 h-5 text-gray-300" />
-                              )}
-                            </button>
+                    {filteredMembersList.map((member) => {
+                      const isCore = isCorePosition(member.member_postion);
+                      return (
+                        <tr
+                          key={member.member_id}
+                          className={`hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ${
+                            selectedIds.includes(member.member_id)
+                              ? 'bg-blue-50/50 dark:bg-blue-900/10'
+                              : isCore
+                                ? 'bg-blue-50/30 dark:bg-blue-950/20'
+                                : ''
+                          }`}
+                        >
+                          {isSelectionMode && (
+                            <td className="px-4 py-4">
+                              <button onClick={() => toggleSelect(member.member_id)}>
+                                {selectedIds.includes(member.member_id) ? (
+                                  <CheckCircle2 className="w-5 h-5 text-blue-600" />
+                                ) : (
+                                  <Circle className="w-5 h-5 text-gray-300" />
+                                )}
+                              </button>
+                            </td>
+                          )}
+                          <td className="px-5 py-4 font-semibold text-gray-900 dark:text-white whitespace-nowrap">{member.member_name}</td>
+                          <td className="px-4 py-4 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ${
+                                isCore
+                                  ? 'bg-[#1b36b6] dark:bg-[#4f75ff] text-white'
+                                  : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
+                              }`}
+                            >
+                              {formatPositionLabel(member.member_postion)}
+                            </span>
                           </td>
-                        )}
-                        <td className="px-6 py-4">
-                          <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-100 border border-gray-200">
-                            {member.member_profile_picture_key ? (
-                              <img src={getPublicUrl(member.member_profile_picture_key)} className="w-full h-full object-cover" />
-                            ) : (
-                              <UserIcon className="w-full h-full p-2 text-gray-400" />
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 font-semibold text-gray-900 dark:text-white">{member.member_name}</td>
-                        <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{member.member_postion.replace('_', ' ')}</td>
-                        <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{member.member_email}</td>
-                        <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{member.member_department} / Sem {member.member_semester}</td>
-                        <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{member.member_crn || 'N/A'}</td>
-                        <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{member.member_urn}</td>
-                        <td className="px-6 py-4 text-right">
-                          <div className="flex justify-end gap-2">
-                            {hasPermission('UPDATE_MEMBERS') && (
-                              <button onClick={() => openModal(member)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit Member"><Edit2 className="w-4 h-4" /></button>
-                            )}
-                            {hasPermission('DELETE_MEMBERS') && (
-                              <button onClick={() => handleDelete(member.member_id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Delete Member"><Trash2 className="w-4 h-4" /></button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 tabular-nums whitespace-nowrap">{member.member_urn}</td>
+                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 tabular-nums whitespace-nowrap">{member.member_crn || '—'}</td>
+                          <td className="px-4 py-4 text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">{getMemberYear(member)}</td>
+                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{member.member_club_department || '—'}</td>
+                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">{member.member_email}</td>
+                          <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400 tabular-nums whitespace-nowrap">{member.socials?.whatsapp || '—'}</td>
+                          <td className="px-5 py-4 text-right whitespace-nowrap">
+                            <div className="flex justify-end gap-2">
+                              {hasPermission('UPDATE_MEMBERS') && (
+                                <button onClick={() => openModal(member)} className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors" title="Edit Member"><Edit2 className="w-4 h-4" /></button>
+                              )}
+                              {hasPermission('DELETE_MEMBERS') && (
+                                <button onClick={() => handleDelete(member.member_id)} className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors" title="Delete Member"><Trash2 className="w-4 h-4" /></button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}
@@ -1467,34 +1534,66 @@ export function AdminMembers() {
                         <input type="email" required value={formData.member_email} onChange={e => setFormData({...formData, member_email: e.target.value})} className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" />
                       </div>
                       <div>
-                        <label className="block text-sm font-semibold mb-2">URN</label>
-                        <input type="number" required value={formData.member_urn} onChange={e => setFormData({...formData, member_urn: e.target.value})} className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" />
+                        <label className="block text-sm font-semibold mb-2">Contact (WhatsApp)</label>
+                        <input type="tel" placeholder="10-digit WhatsApp number" value={formData.whatsapp} onChange={e => setFormData({...formData, whatsapp: e.target.value})} className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" />
                       </div>
                     </div>
 
                     <div className="grid md:grid-cols-3 gap-6">
                       <div>
-                        <label className="block text-sm font-semibold mb-2">Dept</label>
-                        <select value={formData.member_department} onChange={e => setFormData({...formData, member_department: e.target.value})} className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800">
-                          {['IT', 'CSE', 'RAI', 'ECE', 'CE', 'EE', 'ME', 'BBA', 'BCA'].map(d => <option key={d} value={d}>{d}</option>)}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold mb-2">Sem</label>
-                        <input type="number" min="1" max="8" value={formData.member_semester} onChange={e => setFormData({...formData, member_semester: Number(e.target.value)})} className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" />
+                        <label className="block text-sm font-semibold mb-2">URN</label>
+                        <input type="number" required value={formData.member_urn} onChange={e => setFormData({...formData, member_urn: e.target.value})} className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" />
                       </div>
                       <div>
                         <label className="block text-sm font-semibold mb-2">CRN</label>
                         <input type="number" value={formData.member_crn} onChange={e => setFormData({...formData, member_crn: e.target.value})} className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800" />
                       </div>
+                      <div>
+                        <label className="block text-sm font-semibold mb-2">Year</label>
+                        <select
+                          value={formData.member_year}
+                          onChange={e => setFormData({
+                            ...formData,
+                            member_year: e.target.value,
+                            member_semester: yearToSemester(e.target.value),
+                          })}
+                          className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800"
+                        >
+                          {['D1', 'D2', 'D3', 'D4'].map(y => <option key={y} value={y}>{y}</option>)}
+                        </select>
+                      </div>
                     </div>
 
-                    <div className="space-y-4 pt-4 border-t border-gray-100">
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-semibold mb-2">Team</label>
+                        <input
+                          type="text"
+                          list="club-team-options"
+                          placeholder="e.g. Anchoring Team"
+                          value={formData.member_club_department}
+                          onChange={e => setFormData({...formData, member_club_department: e.target.value})}
+                          className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800"
+                        />
+                        <datalist id="club-team-options">
+                          {TEAM_OPTIONS.map((t) => (
+                            <option key={t} value={t} />
+                          ))}
+                        </datalist>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold mb-2">Branch</label>
+                        <select value={formData.member_department} onChange={e => setFormData({...formData, member_department: e.target.value})} className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800">
+                          {['IT', 'CSE', 'RAI', 'ECE', 'CE', 'EE', 'ME', 'BBA', 'BCA'].map(d => <option key={d} value={d}>{d}</option>)}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-800">
                       <h3 className="font-bold flex items-center gap-2"><Instagram className="w-4 h-4" /> Socials</h3>
-                      <div className="grid md:grid-cols-3 gap-4">
-                        <input type="text" placeholder="Instagram URL" value={formData.instagram} onChange={e => setFormData({...formData, instagram: e.target.value})} className="px-4 py-2 rounded-lg border border-gray-200 text-sm" />
-                        <input type="text" placeholder="LinkedIn URL" value={formData.linkedin} onChange={e => setFormData({...formData, linkedin: e.target.value})} className="px-4 py-2 rounded-lg border border-gray-200 text-sm" />
-                        <input type="text" placeholder="GitHub URL" value={formData.github} onChange={e => setFormData({...formData, github: e.target.value})} className="px-4 py-2 rounded-lg border border-gray-200 text-sm" />
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <input type="text" placeholder="Instagram URL" value={formData.instagram} onChange={e => setFormData({...formData, instagram: e.target.value})} className="px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
+                        <input type="text" placeholder="LinkedIn URL" value={formData.linkedin} onChange={e => setFormData({...formData, linkedin: e.target.value})} className="px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
                       </div>
                     </div>
 

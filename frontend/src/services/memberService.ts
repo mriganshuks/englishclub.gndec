@@ -1,5 +1,14 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
+const getAuthHeaders = (): Record<string, string> => {
+  const headers: Record<string, string> = {};
+  const token = localStorage.getItem('auth_token');
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+};
+
 export const memberService = {
   // GET /api/members/getAllMembers
   getAllMembers: async () => {
@@ -16,6 +25,7 @@ export const memberService = {
   // GET /api/members/:user_id/getAllMembers (Admin-only fields)
   getAdminMembers: async (userId: string) => {
     const response = await fetch(`${API_BASE_URL}/members/${userId}/getAllMembers`, {
+      headers: getAuthHeaders(),
       credentials: 'include'
     });
     if (!response.ok) {
@@ -29,7 +39,7 @@ export const memberService = {
   createMember: async (userId: string, memberData: any) => {
     const response = await fetch(`${API_BASE_URL}/members/${userId}/createMember`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       credentials: 'include',
       body: JSON.stringify(memberData)
     });
@@ -44,7 +54,7 @@ export const memberService = {
   updateMember: async (userId: string, memberId: string, memberData: any) => {
     const response = await fetch(`${API_BASE_URL}/members/${userId}/${memberId}/updateMemberById`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       credentials: 'include',
       body: JSON.stringify(memberData)
     });
@@ -59,7 +69,7 @@ export const memberService = {
   deleteMembers: async (userId: string, memberIds: string[]) => {
     const response = await fetch(`${API_BASE_URL}/members/${userId}/deleteMembersById`, {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       credentials: 'include',
       body: JSON.stringify({ member_ids: memberIds })
     });
@@ -74,7 +84,7 @@ export const memberService = {
   createMultipleMembers: async (userId: string, membersList: any[]) => {
     const response = await fetch(`${API_BASE_URL}/members/${userId}/createMultipleMembers`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       credentials: 'include',
       body: JSON.stringify(membersList)
     });
