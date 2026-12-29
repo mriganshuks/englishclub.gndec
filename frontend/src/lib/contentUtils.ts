@@ -57,6 +57,11 @@ export function isCourtroomEvent(eventName?: string): boolean {
   return String(eventName ?? "").trim().toLowerCase().includes("courtroom");
 }
 
+export function getEventVenue(venue?: string, eventName?: string): string {
+  if (isCourtroomEvent(eventName)) return "Auditorium";
+  return String(venue ?? "").trim();
+}
+
 export function getEventPosterUrl(key?: string, eventName?: string): string {
   if (isCourtroomEvent(eventName)) return COURTROOM_MAIN_IMAGE;
   if (!key) return FALLBACK_EVENT_POSTER;

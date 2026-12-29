@@ -23,6 +23,7 @@ import {
   getEventPosterUrl,
   getEventRulebookUrl,
   getEventStatus,
+  getEventVenue,
   isCourtroomEvent,
   isFeedbackEligible,
 } from "../../lib/contentUtils";
@@ -107,6 +108,7 @@ export function EventDetail() {
   }
 
   const status = getEventStatus(event.event_date);
+  const venue = getEventVenue(event.event_venue, event.event_name);
   const canRegister = status !== "past" && event.is_registration_open !== false;
   const feedbackAllowed = isFeedbackEligible(event.event_date);
   const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(
@@ -168,20 +170,25 @@ export function EventDetail() {
                 )}
               </div>
 
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.12]">
                 {event.event_name}
               </h1>
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-base sm:text-lg lg:text-[1.125rem] text-slate-600 dark:text-slate-300 leading-relaxed">
                 {event.event_short_description}
               </p>
             </div>
 
             {event.event_long_description && (
-              <div className="pt-6 border-t border-slate-200 dark:border-white/10 space-y-3">
-                <h2 className="text-xl font-bold text-slate-950 dark:text-white">
-                  About this Event
-                </h2>
-                <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line max-w-[68ch]">
+              <div className="pt-7 border-t border-slate-200 dark:border-white/10 space-y-3">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
+                    About this Event
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">
+                    Format, overview and key details for participants.
+                  </p>
+                </div>
+                <p className="text-base sm:text-[1.0625rem] text-slate-700 dark:text-slate-300 leading-[1.8] whitespace-pre-line max-w-[68ch] pt-1">
                   {event.event_long_description}
                 </p>
               </div>
@@ -191,7 +198,15 @@ export function EventDetail() {
           {/* Action Sidebar */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
             <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-[#f7f8fa] dark:bg-[#0f1523] p-5 sm:p-6 space-y-5">
-              <div className="space-y-3.5 text-sm">
+              <div className="pb-3 border-b border-slate-200 dark:border-white/10">
+                <h2 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">
+                  Event Details
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+                  Schedule, location and participation links.
+                </p>
+              </div>
+              <div className="space-y-4 text-sm sm:text-[15px]">
                 <div className="flex items-start gap-3">
                   <Calendar className="w-4 h-4 text-[#1b36b6] dark:text-[#86a2ff] mt-0.5 shrink-0" />
                   <div>
@@ -214,13 +229,13 @@ export function EventDetail() {
                   </div>
                 )}
 
-                {event.event_venue && (
+                {venue && (
                   <div className="flex items-start gap-3">
                     <MapPin className="w-4 h-4 text-[#1b36b6] dark:text-[#86a2ff] mt-0.5 shrink-0" />
                     <div>
                       <div className="text-xs text-slate-500 dark:text-slate-400">Venue</div>
                       <div className="font-semibold text-slate-950 dark:text-white">
-                        {event.event_venue}
+                        {venue}
                       </div>
                     </div>
                   </div>

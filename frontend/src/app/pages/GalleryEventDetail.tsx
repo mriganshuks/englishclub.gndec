@@ -97,15 +97,15 @@ export function GalleryEventDetail() {
 
   if (loading) {
     return (
-      <div className="bg-[#090d16] min-h-screen py-12">
+      <div className="bg-[#f7f8fa] dark:bg-[#090d16] min-h-screen py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
-          <div className="h-5 w-32 rounded bg-white/10 animate-pulse" />
-          <div className="h-10 w-80 rounded bg-white/10 animate-pulse" />
+          <div className="h-5 w-32 rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
+          <div className="h-10 w-80 rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {[0, 1, 2, 3, 4, 5].map((idx) => (
               <div
                 key={idx}
-                className="aspect-[4/3] rounded-2xl bg-white/10 animate-pulse"
+                className="aspect-[4/3] rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse"
               />
             ))}
           </div>
@@ -116,10 +116,10 @@ export function GalleryEventDetail() {
 
   if (!collection || photos.length === 0) {
     return (
-      <div className="bg-[#090d16] min-h-[70vh] flex items-center justify-center px-4">
+      <div className="bg-[#f7f8fa] dark:bg-[#090d16] min-h-[70vh] flex items-center justify-center px-4">
         <div className="max-w-md text-center space-y-4">
-          <h1 className="text-2xl font-bold text-white">Event gallery not found</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-slate-950 dark:text-white">Event gallery not found</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             This event collection either does not exist or has no published photographs yet.
           </p>
           <LiquidMetalButton to="/gallery" size="md" label="Back to Gallery">
@@ -134,39 +134,38 @@ export function GalleryEventDetail() {
   const activePhoto = lightboxIndex !== null ? photos[lightboxIndex] : null;
 
   return (
-    <div className="bg-[#090d16] min-h-screen py-10 sm:py-16">
+    <div className="bg-[#f7f8fa] dark:bg-[#090d16] min-h-screen py-10 sm:py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <Link
           to="/gallery"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 hover:text-white transition-colors mb-8"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white transition-colors mb-8"
         >
           <ArrowLeft className="w-4 h-4" />
           All Event Galleries
         </Link>
 
         {/* Event Header */}
-        <header className="pb-8 border-b border-white/10 max-w-3xl space-y-3">
-          <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold text-[#86a2ff]">
+        <header className="pb-8 border-b border-slate-200 dark:border-white/10 max-w-3xl space-y-3.5">
+          <div className="flex flex-wrap items-center gap-4 text-sm sm:text-base font-semibold text-[#1b36b6] dark:text-[#86a2ff]">
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="w-4 h-4" />
               {formatDisplayDate(collection.event_date)}
             </span>
-            <span className="text-white/20">·</span>
-            <span className="inline-flex items-center gap-1.5 text-slate-300">
-              <Images className="w-4 h-4 text-[#86a2ff]" />
+            <span className="text-slate-300 dark:text-white/20">·</span>
+            <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+              <Images className="w-4 h-4 text-[#1b36b6] dark:text-[#86a2ff]" />
               {photos.length} {photos.length === 1 ? "Photograph" : "Photographs"}
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
+          <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]">
             {collection.event_name}
           </h1>
 
-          {collection.short_description && (
-            <p className="text-base text-slate-300 leading-relaxed pt-1">
-              {collection.short_description}
-            </p>
-          )}
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed pt-0.5">
+            {collection.short_description ||
+              "Browse captured moments, stage highlights and candid photographs from this event."}
+          </p>
         </header>
 
         {/* Responsive Masonry Grid preserving natural aspect ratio & original quality */}
@@ -180,7 +179,7 @@ export function GalleryEventDetail() {
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.35, delay: Math.min(index * 0.03, 0.2) }}
               onClick={() => setLightboxIndex(index)}
-              className="group relative block w-full break-inside-avoid rounded-2xl overflow-hidden border border-white/10 bg-[#111827] hover:border-[#4f75ff]/60 transition-colors cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[#4f75ff]"
+              className="group relative block w-full break-inside-avoid rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/60 shadow-xs dark:shadow-none transition-colors cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[#1b36b6] dark:focus-visible:outline-[#4f75ff]"
             >
               <img
                 src={photo.image_url}

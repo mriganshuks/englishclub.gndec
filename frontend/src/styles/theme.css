@@ -1,10 +1,11 @@
 @custom-variant dark (&:is(.dark *));
 
-:root {
+:root,
+.light {
   --font-size: 16px;
-  --background: #ffffff;
+  --background: #f7f8fa;
   --foreground: #0b1220;
-  --surface: #f7f8fa;
+  --surface: #ffffff;
   --surface-elevated: #ffffff;
   --card: #ffffff;
   --card-foreground: #0b1220;
@@ -518,4 +519,19 @@
     animation: none;
     background-image: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
   }
+}
+
+html.theme-switching,
+html.theme-switching body,
+html.theme-switching header,
+html.theme-switching nav,
+html.theme-switching main,
+html.theme-switching section,
+html.theme-switching article,
+html.theme-switching footer,
+html.theme-switching aside {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease !important;
 }

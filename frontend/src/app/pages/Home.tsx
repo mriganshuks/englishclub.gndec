@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Link } from "react-router";
 import {
@@ -20,14 +20,71 @@ import {
   formatDisplayDate,
   getEventPosterUrl,
   getEventStatus,
+  getEventVenue,
   isCourtroomEvent,
   mergePublications,
 } from "../../lib/contentUtils";
 
 const DEFAULT_ACTIVE_MEMBERS_FLOOR = (() => {
   const configured = Number(import.meta.env.VITE_ACTIVE_MEMBERS_COUNT);
-  return Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : 96;
+  return Number.isFinite(configured) && configured >= 98 ? Math.floor(configured) : 98;
 })();
+
+function AnimatedStatNumber({
+  target,
+  ready,
+  inView,
+  duration = 1100,
+}: {
+  target: number;
+  ready: boolean;
+  inView: boolean;
+  duration?: number;
+}) {
+  const [display, setDisplay] = useState(0);
+  const hasAnimatedRef = useRef(false);
+
+  useEffect(() => {
+    if (!ready) return;
+
+    if (hasAnimatedRef.current) {
+      setDisplay(target);
+      return;
+    }
+
+    if (!inView) return;
+
+    hasAnimatedRef.current = true;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced || target <= 0) {
+      setDisplay(target);
+      return;
+    }
+
+    let rafId = 0;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(eased * target));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setDisplay(target);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, ready, inView, duration]);
+
+  return <>{display}</>;
+}
 
 const MISSION_COMMITMENTS = [
   {
@@ -52,6 +109,8 @@ export function Home() {
   const [articles, setArticles] = useState<Submission[]>([]);
   const [activeMembers, setActiveMembers] = useState<number>(DEFAULT_ACTIVE_MEMBERS_FLOOR);
   const [loadingFeed, setLoadingFeed] = useState(true);
+  const [statsInView, setStatsInView] = useState(false);
+  const statsRef = useRef<HTMLElement | null>(null);
 
   const loadHomeData = useCallback(async (isInitial = false) => {
     if (isInitial) setLoadingFeed(true);
@@ -94,9 +153,9 @@ export function Home() {
           : 0;
 
       if (Number.isFinite(apiSettingsCount) && apiSettingsCount > 0) {
-        setActiveMembers(Math.floor(apiSettingsCount));
+        setActiveMembers(Math.max(Math.floor(apiSettingsCount), DEFAULT_ACTIVE_MEMBERS_FLOOR));
       } else if (Number.isFinite(dbSettingsCount) && dbSettingsCount > 0) {
-        setActiveMembers(Math.floor(dbSettingsCount));
+        setActiveMembers(Math.max(Math.floor(dbSettingsCount), DEFAULT_ACTIVE_MEMBERS_FLOOR));
       } else {
         setActiveMembers(Math.max(dbMembersCount, DEFAULT_ACTIVE_MEMBERS_FLOOR));
       }
@@ -137,14 +196,35 @@ export function Home() {
     };
   }, [loadHomeData]);
 
+  useEffect(() => {
+    const el = statsRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setStatsInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setStatsInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const displayedEvents = events.slice(0, 4);
   const displayedPublications = mergePublications(articles);
   const publishedArticlesCount = displayedPublications.length;
 
   return (
     <div className="bg-background text-foreground">
-      {/* Full-Width Immersive Editorial Photographic Hero */}
-      <section className="relative w-full min-h-[64vh] sm:min-h-[80vh] lg:min-h-[86vh] flex flex-col justify-between overflow-hidden bg-[#090d16] border-b border-white/10">
+      {/* Full-Screen First-Impression Photographic Hero */}
+      <section className="relative w-full min-h-[540px] h-[calc(100svh-57px)] sm:h-[calc(100svh-69px)] flex flex-col justify-between overflow-hidden bg-[#090d16] border-b border-white/10">
         {/* Full-bleed English Club group photograph */}
         <div className="absolute inset-0">
           <img
@@ -171,11 +251,11 @@ export function Home() {
             }}
           />
           <div
-            className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#090d16]/55 to-transparent"
+            className="absolute inset-x-0 top-0 h-24 sm:h-28 bg-gradient-to-b from-[#090d16]/55 to-transparent"
             aria-hidden="true"
           />
           <div
-            className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#090d16]/80 via-[#090d16]/35 to-transparent"
+            className="absolute inset-x-0 bottom-0 h-28 sm:h-32 bg-gradient-to-t from-[#090d16]/80 via-[#090d16]/35 to-transparent"
             aria-hidden="true"
           />
 
@@ -190,27 +270,24 @@ export function Home() {
           />
         </div>
 
-        {/* Top balance spacer */}
-        <div className="relative z-10 h-3 sm:h-8" aria-hidden="true" />
-
         {/* Centrally Aligned Editorial Typography & Actions */}
-        <div className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-8 py-10 sm:py-20 flex flex-col items-center text-center">
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12 text-center">
           <motion.div
             className="flex flex-col items-center"
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           >
-            <h1 className="hero-headline-shine font-[var(--font-display)] text-[1.9rem] sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black tracking-[-0.03em] leading-[1.06] max-w-4xl">
+            <h1 className="hero-headline-shine font-[var(--font-display)] text-[2rem] sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black tracking-[-0.03em] leading-[1.06] max-w-4xl">
               <span className="block">Where Quiet Thoughts</span>
               <span className="block">Learn to Take the Floor</span>
             </h1>
 
-            <p className="mt-3.5 sm:mt-6 text-sm sm:text-lg md:text-[1.2rem] text-slate-200/90 max-w-xl leading-relaxed font-normal drop-shadow-[0_1px_10px_rgba(9,13,22,0.55)]">
+            <p className="mt-4 sm:mt-6 text-sm sm:text-lg md:text-[1.2rem] text-slate-200/90 max-w-xl leading-relaxed font-normal drop-shadow-[0_1px_10px_rgba(9,13,22,0.55)]">
               A space for speaking, debating and expressing.
             </p>
 
-            <div className="mt-6 sm:mt-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <div className="mt-7 sm:mt-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
               <LiquidMetalButton
                 to="/events"
                 size="lg"
@@ -231,7 +308,7 @@ export function Home() {
         </div>
 
         {/* Minimal Scroll Indicator */}
-        <div className="relative z-10 pb-6 sm:pb-8 flex justify-center">
+        <div className="relative z-10 pb-6 sm:pb-8 flex justify-center shrink-0">
           <a
             href="#club-stats"
             className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-200/75 hover:text-white transition-colors"
@@ -242,57 +319,72 @@ export function Home() {
         </div>
       </section>
 
-      {/* Separate Statistics Section — Compact 3-Column Strip Across All Devices */}
+      {/* Statistics Section — Revealed Below the Fold on Scroll */}
       <section
         id="club-stats"
-        className="border-b border-white/10 bg-[#0f1523] scroll-mt-24"
+        ref={statsRef}
+        className="border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#0f1523] scroll-mt-20"
       >
         <div className="max-w-7xl mx-auto px-2 sm:px-6">
-          <div className="grid grid-cols-3 divide-x divide-white/10 text-center">
+          <div className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-white/10 text-center">
             <Link
               to="/team"
-              className="py-5 sm:py-9 px-2 sm:px-4 hover:bg-white/[0.02] transition-colors block"
+              className="py-7 sm:py-11 px-2 sm:px-4 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors block"
             >
               {loadingFeed ? (
-                <div className="h-8 sm:h-14 w-12 sm:w-24 mx-auto rounded-lg bg-white/10 animate-pulse mb-1.5" />
+                <div className="h-9 sm:h-14 w-12 sm:w-24 mx-auto rounded-lg bg-slate-200 dark:bg-white/10 animate-pulse mb-1.5" />
               ) : (
-                <div className="font-[var(--font-display)] text-2xl sm:text-5xl lg:text-6xl font-extrabold tabular-nums text-white tracking-tight">
-                  {activeMembers}
+                <div className="font-[var(--font-display)] text-3xl sm:text-5xl lg:text-6xl font-extrabold tabular-nums text-slate-950 dark:text-white tracking-tight">
+                  <AnimatedStatNumber
+                    target={activeMembers}
+                    ready={!loadingFeed}
+                    inView={statsInView}
+                  />
                 </div>
               )}
-              <div className="text-[11px] sm:text-base lg:text-lg font-semibold text-slate-300 mt-1 sm:mt-2 leading-snug">
+              <div className="text-xs sm:text-base lg:text-lg font-semibold text-slate-600 dark:text-slate-300 mt-1.5 sm:mt-2.5 leading-snug">
                 Active Members
               </div>
             </Link>
 
             <Link
               to="/events"
-              className="py-5 sm:py-9 px-2 sm:px-4 hover:bg-white/[0.02] transition-colors block"
+              className="py-7 sm:py-11 px-2 sm:px-4 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors block"
             >
               {loadingFeed ? (
-                <div className="h-8 sm:h-14 w-10 sm:w-20 mx-auto rounded-lg bg-white/10 animate-pulse mb-1.5" />
+                <div className="h-9 sm:h-14 w-10 sm:w-20 mx-auto rounded-lg bg-slate-200 dark:bg-white/10 animate-pulse mb-1.5" />
               ) : (
-                <div className="font-[var(--font-display)] text-2xl sm:text-5xl lg:text-6xl font-extrabold tabular-nums text-white tracking-tight">
-                  {events.length}
+                <div className="font-[var(--font-display)] text-3xl sm:text-5xl lg:text-6xl font-extrabold tabular-nums text-slate-950 dark:text-white tracking-tight">
+                  <AnimatedStatNumber
+                    target={events.length}
+                    ready={!loadingFeed}
+                    inView={statsInView}
+                    duration={900}
+                  />
                 </div>
               )}
-              <div className="text-[11px] sm:text-base lg:text-lg font-semibold text-slate-300 mt-1 sm:mt-2 leading-snug">
+              <div className="text-xs sm:text-base lg:text-lg font-semibold text-slate-600 dark:text-slate-300 mt-1.5 sm:mt-2.5 leading-snug">
                 Events Hosted
               </div>
             </Link>
 
             <Link
               to="/articles"
-              className="py-5 sm:py-9 px-2 sm:px-4 hover:bg-white/[0.02] transition-colors block"
+              className="py-7 sm:py-11 px-2 sm:px-4 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors block"
             >
               {loadingFeed ? (
-                <div className="h-8 sm:h-14 w-10 sm:w-20 mx-auto rounded-lg bg-white/10 animate-pulse mb-1.5" />
+                <div className="h-9 sm:h-14 w-10 sm:w-20 mx-auto rounded-lg bg-slate-200 dark:bg-white/10 animate-pulse mb-1.5" />
               ) : (
-                <div className="font-[var(--font-display)] text-2xl sm:text-5xl lg:text-6xl font-extrabold tabular-nums text-white tracking-tight">
-                  {publishedArticlesCount}
+                <div className="font-[var(--font-display)] text-3xl sm:text-5xl lg:text-6xl font-extrabold tabular-nums text-slate-950 dark:text-white tracking-tight">
+                  <AnimatedStatNumber
+                    target={publishedArticlesCount}
+                    ready={!loadingFeed}
+                    inView={statsInView}
+                    duration={800}
+                  />
                 </div>
               )}
-              <div className="text-[11px] sm:text-base lg:text-lg font-semibold text-slate-300 mt-1 sm:mt-2 leading-snug">
+              <div className="text-xs sm:text-base lg:text-lg font-semibold text-slate-600 dark:text-slate-300 mt-1.5 sm:mt-2.5 leading-snug">
                 Published Articles
               </div>
             </Link>
@@ -301,18 +393,18 @@ export function Home() {
       </section>
 
       {/* Events Hosted Section — Minimal Compact Cards */}
-      <section className="py-10 sm:py-16 lg:py-20 bg-[#090d16]">
+      <section id="events-hosted" className="py-12 sm:py-18 lg:py-22 bg-[#f7f8fa] dark:bg-[#090d16] scroll-mt-20">
         <div className="max-w-7xl mx-auto px-3 sm:px-6">
-          <div className="flex items-center justify-between gap-3 mb-5 sm:mb-10">
-            <h2 className="text-xl sm:text-3xl lg:text-4xl font-bold text-white">
+          <div className="flex items-center justify-between gap-4 mb-7 sm:mb-10">
+            <h2 className="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white">
               Events Hosted
             </h2>
             <Link
               to="/events"
-              className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#86a2ff] hover:underline shrink-0"
+              className="inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold text-[#1b36b6] dark:text-[#86a2ff] hover:underline shrink-0"
             >
-              View all
-              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              View all events
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
@@ -321,12 +413,12 @@ export function Home() {
               {[0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl sm:rounded-2xl border border-white/10 overflow-hidden bg-[#111827]"
+                  className="rounded-xl sm:rounded-2xl border border-slate-200 dark:border-white/10 overflow-hidden bg-white dark:bg-[#111827]"
                 >
-                  <div className="aspect-[16/10] bg-white/10 animate-pulse" />
-                  <div className="p-3 sm:p-5 space-y-2 sm:space-y-3">
-                    <div className="h-4 sm:h-5 w-3/4 rounded bg-white/10 animate-pulse" />
-                    <div className="h-3.5 sm:h-4 w-1/2 rounded bg-white/5 animate-pulse" />
+                  <div className="aspect-[16/10] bg-slate-200 dark:bg-white/10 animate-pulse" />
+                  <div className="p-3.5 sm:p-5 space-y-2.5 sm:space-y-3">
+                    <div className="h-5 w-3/4 rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
+                    <div className="h-4 w-1/2 rounded bg-slate-100 dark:bg-white/5 animate-pulse" />
                   </div>
                 </div>
               ))}
@@ -335,13 +427,14 @@ export function Home() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
               {displayedEvents.map((event) => {
                 const status = getEventStatus(event.event_date);
+                const venue = getEventVenue(event.event_venue, event.event_name);
                 return (
                   <Link
                     key={event.event_id}
                     to={`/events/${event.event_id}`}
-                    className="group rounded-xl sm:rounded-2xl border border-white/10 bg-[#111827] hover:border-[#4f75ff]/55 transition-colors overflow-hidden flex flex-col"
+                    className="group rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/55 shadow-xs dark:shadow-none transition-colors overflow-hidden flex flex-col"
                   >
-                    <div className="aspect-[16/10] overflow-hidden bg-slate-900">
+                    <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900">
                       <img
                         src={getEventPosterUrl(event.event_poster_key, event.event_name)}
                         alt={event.event_name}
@@ -352,33 +445,33 @@ export function Home() {
                       />
                     </div>
 
-                    <div className="p-3 sm:p-5 flex flex-col flex-1 justify-between gap-2.5 sm:gap-4">
+                    <div className="p-3.5 sm:p-5 flex flex-col flex-1 justify-between gap-3 sm:gap-4">
                       <div className="space-y-1.5 sm:space-y-2">
                         {status !== "past" && (
                           <span
-                            className={`inline-block px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold ${
+                            className={`inline-block px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold ${
                               status === "live"
                                 ? "bg-amber-500 text-slate-950"
-                                : "bg-[#4f75ff] text-white"
+                                : "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
                             }`}
                           >
                             {status === "live" ? "Live Today" : "Upcoming"}
                           </span>
                         )}
-                        <h3 className="text-sm sm:text-lg font-bold text-white group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                        <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
                           {event.event_name}
                         </h3>
                       </div>
 
-                      <div className="pt-2 sm:pt-3 border-t border-white/10 space-y-1 text-[11px] sm:text-xs text-slate-400">
-                        <div className="flex items-center gap-1 sm:gap-1.5">
-                          <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#86a2ff] shrink-0" />
+                      <div className="pt-2.5 sm:pt-3 border-t border-slate-200/80 dark:border-white/10 space-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
                           <span className="truncate">{formatDisplayDate(event.event_date)}</span>
                         </div>
-                        {event.event_venue && (
-                          <div className="flex items-center gap-1 sm:gap-1.5">
-                            <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#86a2ff] shrink-0" />
-                            <span className="truncate">{event.event_venue}</span>
+                        {venue && (
+                          <div className="flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                            <span className="truncate">{venue}</span>
                           </div>
                         )}
                       </div>
@@ -388,8 +481,8 @@ export function Home() {
               })}
             </div>
           ) : (
-            <div className="rounded-2xl border border-white/10 bg-[#0f1523] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <h3 className="text-base sm:text-lg font-semibold text-white">
+            <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0f1523] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <h3 className="text-lg sm:text-xl font-semibold text-slate-950 dark:text-white">
                 No events listed yet
               </h3>
               <LiquidMetalButton to="/events" size="md" label="Open Events" className="shrink-0">
@@ -401,14 +494,14 @@ export function Home() {
         </div>
       </section>
 
-      {/* Published Articles Section — Minimal Compact Showcase + Submit CTA */}
-      <section className="py-10 sm:py-16 lg:py-20 bg-[#0f1523] border-y border-white/10">
+      {/* Published Articles Section — Title-Focused Showcase + Submit CTA */}
+      <section className="py-12 sm:py-18 lg:py-22 bg-white dark:bg-[#0f1523] border-y border-slate-200 dark:border-white/10">
         <div className="max-w-7xl mx-auto px-3 sm:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-10">
-            <h2 className="text-xl sm:text-3xl lg:text-4xl font-bold text-white">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 mb-7 sm:mb-10">
+            <h2 className="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white">
               Published Articles
             </h2>
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 shrink-0">
               <LiquidMetalButton
                 to="/submit-article"
                 size="sm"
@@ -419,10 +512,10 @@ export function Home() {
               </LiquidMetalButton>
               <Link
                 to="/articles"
-                className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#86a2ff] hover:underline px-1 py-1"
+                className="inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold text-[#1b36b6] dark:text-[#86a2ff] hover:underline px-1 py-1"
               >
                 All publications
-                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
@@ -432,12 +525,12 @@ export function Home() {
               {[0, 1].map((idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl sm:rounded-2xl border border-white/10 overflow-hidden bg-[#111827]"
+                  className="rounded-xl sm:rounded-2xl border border-slate-200 dark:border-white/10 overflow-hidden bg-white dark:bg-[#111827]"
                 >
-                  <div className="aspect-[16/10] bg-white/10 animate-pulse" />
-                  <div className="p-3 sm:p-5 space-y-2 sm:space-y-3">
-                    <div className="h-4 sm:h-5 w-4/5 rounded bg-white/10 animate-pulse" />
-                    <div className="h-3.5 sm:h-4 w-2/3 rounded bg-white/5 animate-pulse" />
+                  <div className="aspect-[16/10] bg-slate-200 dark:bg-white/10 animate-pulse" />
+                  <div className="p-4 sm:p-6 space-y-2.5 sm:space-y-3">
+                    <div className="h-6 w-4/5 rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
+                    <div className="h-4 w-1/3 rounded bg-slate-100 dark:bg-white/5 animate-pulse" />
                   </div>
                 </div>
               ))}
@@ -454,9 +547,9 @@ export function Home() {
                 <Link
                   key={article.submission_id}
                   to={`/articles/${article.submission_id}`}
-                  className="group rounded-xl sm:rounded-2xl border border-white/10 bg-[#111827] hover:border-[#4f75ff]/55 transition-colors overflow-hidden flex flex-col"
+                  className="group rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-[#f7f8fa] dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/55 shadow-xs dark:shadow-none transition-colors overflow-hidden flex flex-col"
                 >
-                  <div className="aspect-[16/10] overflow-hidden bg-slate-900">
+                  <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900">
                     {article.image_url ? (
                       <img
                         src={article.image_url}
@@ -465,24 +558,20 @@ export function Home() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                       />
                     ) : (
-                      <div className="w-full h-full bg-[#141c2e] flex items-center justify-center">
-                        <ImageIcon className="w-7 h-7 sm:w-8 sm:h-8 text-slate-600" />
+                      <div className="w-full h-full bg-slate-100 dark:bg-[#141c2e] flex items-center justify-center">
+                        <ImageIcon className="w-7 h-7 sm:w-8 sm:h-8 text-slate-400 dark:text-slate-600" />
                       </div>
                     )}
                   </div>
 
-                  <div className="p-3 sm:p-5 flex flex-col flex-1 justify-between gap-2.5 sm:gap-4">
-                    <h3 className="text-sm sm:text-lg font-bold text-white group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                  <div className="p-4 sm:p-6 flex flex-col flex-1 justify-between gap-4 sm:gap-5">
+                    <h3 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
                       {article.title}
                     </h3>
 
-                    <div className="pt-2 sm:pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-2 text-[11px] sm:text-xs text-slate-400">
-                      <span className="font-semibold text-slate-200 truncate">
-                        {article.student_name}
-                      </span>
-                      <span className="shrink-0">
-                        {formatDisplayDate(article.submitted_at)}
-                      </span>
+                    <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+                      <Calendar className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                      <span>{formatDisplayDate(article.submitted_at)}</span>
                     </div>
                   </div>
                 </Link>
@@ -493,36 +582,36 @@ export function Home() {
       </section>
 
       {/* Vision & Mission */}
-      <section className="py-10 sm:py-16 lg:py-20 bg-[#090d16]">
+      <section className="py-12 sm:py-18 lg:py-22 bg-[#f7f8fa] dark:bg-[#090d16]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-5 space-y-3 sm:space-y-5">
-              <h2 className="text-xl sm:text-3xl lg:text-4xl font-bold text-white">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="lg:col-span-5 space-y-4 sm:space-y-5">
+              <h2 className="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white">
                 Our Vision
               </h2>
-              <p className="text-base sm:text-xl font-medium text-slate-100 leading-relaxed">
-                “To empower students to become confident communicators, principled leaders, and lifelong learners who express their ideas with clarity, lead with integrity, and create meaningful impact in their careers and society.”
+              <p className="text-lg sm:text-xl lg:text-[1.35rem] font-medium text-slate-800 dark:text-slate-100 leading-relaxed">
+                To empower students to become confident communicators, principled leaders, and lifelong learners who express their ideas with clarity, lead with integrity, and create meaningful impact in their careers and society.
               </p>
             </div>
 
             <div className="lg:col-span-7">
-              <h2 className="text-xl sm:text-3xl font-bold text-white mb-4 sm:mb-6">
+              <h2 className="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white mb-6">
                 Our Mission
               </h2>
-              <div className="divide-y divide-white/10 border-y border-white/10">
+              <div className="divide-y divide-slate-200 dark:divide-white/10 border-y border-slate-200 dark:border-white/10">
                 {MISSION_COMMITMENTS.map((item) => (
                   <div
                     key={item.step}
-                    className="py-3.5 sm:py-5 grid sm:grid-cols-12 gap-1.5 sm:gap-6 items-baseline"
+                    className="py-4 sm:py-6 grid sm:grid-cols-12 gap-1.5 sm:gap-6 items-baseline"
                   >
-                    <span className="sm:col-span-1 font-[var(--font-display)] text-xs sm:text-sm font-bold text-[#86a2ff] tabular-nums">
+                    <span className="sm:col-span-1 font-[var(--font-display)] text-sm sm:text-base font-bold text-[#1b36b6] dark:text-[#86a2ff] tabular-nums">
                       {item.step}
                     </span>
                     <div className="sm:col-span-11">
-                      <h3 className="text-sm sm:text-lg font-semibold text-white">
+                      <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white">
                         {item.title}
                       </h3>
-                      <p className="text-xs sm:text-base text-slate-400 mt-0.5 sm:mt-1 leading-relaxed">
+                      <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
                         {item.body}
                       </p>
                     </div>

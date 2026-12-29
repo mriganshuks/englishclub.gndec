@@ -18,28 +18,36 @@ const CONVENER_WHATSAPP_LINK =
 export function JoinUs() {
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-[#f7f8fa] dark:bg-[#090d16]">
-      <div className="max-w-lg w-full text-center bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm p-8 sm:p-10">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white mb-4">
-          Recruitment will start soon.
+      <div className="max-w-xl w-full text-center bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm p-8 sm:p-12">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-950 dark:text-white tracking-tight mb-3">
+          Join the English Club
         </h1>
-        <p className="text-slate-600 dark:text-slate-300 text-base sm:text-lg mb-8">
-          Contact{" "}
-          <span className="font-semibold text-slate-950 dark:text-white">
-            Mriganshu Kumar Singh
-          </span>{" "}
-          (Convener) for more information.
+        <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
+          Become part of GNDEC&apos;s community for speaking, debating, writing and leadership.
         </p>
+        <div className="pt-6 border-t border-slate-200 dark:border-white/10">
+          <p className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white mb-2">
+            Recruitment will start soon.
+          </p>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mb-8 leading-relaxed">
+            Contact{" "}
+            <span className="font-semibold text-slate-950 dark:text-white">
+              Mriganshu Kumar Singh
+            </span>{" "}
+            (Convener) for more information.
+          </p>
 
-        <LiquidMetalButton
-          href={CONVENER_WHATSAPP_LINK}
-          target="_blank"
-          rel="noopener noreferrer"
-          size="lg"
-          label="Chat on WhatsApp (+91 84271 44836)"
-        >
-          <WhatsAppIcon className="w-5 h-5 text-emerald-400" />
-          <span>Chat on WhatsApp (+91 84271 44836)</span>
-        </LiquidMetalButton>
+          <LiquidMetalButton
+            href={CONVENER_WHATSAPP_LINK}
+            target="_blank"
+            rel="noopener noreferrer"
+            size="lg"
+            label="Chat on WhatsApp (+91 84271 44836)"
+          >
+            <WhatsAppIcon className="w-5 h-5 text-emerald-400" />
+            <span>Chat on WhatsApp (+91 84271 44836)</span>
+          </LiquidMetalButton>
+        </div>
       </div>
     </div>
   );

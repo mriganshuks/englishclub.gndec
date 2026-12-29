@@ -1,3 +1,4 @@
+import { useTheme } from "./ThemeProvider";
 import DoodleCrewFooter, {
   CrewMember,
   FooterColumn,
@@ -89,14 +90,17 @@ const ENGLISH_CLUB_COLUMNS: FooterColumn[] = [
     links: [
       { label: "Instagram", href: "https://www.instagram.com/englishclub_gndec/" },
       { label: "LinkedIn", href: "https://in.linkedin.com/company/englishclubgndec" },
-      { label: "WhatsApp Community (Coming Soon)" },
+      { label: "WhatsApp Community", href: "https://chat.whatsapp.com/DVYzuZhA0mJKE8db3YLH8a" },
     ],
   },
 ];
 
 export function Footer() {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+
   return (
-    <div className="w-full border-t border-white/10">
+    <div className="w-full border-t border-slate-200 dark:border-white/10">
       <DoodleCrewFooter
         wordmark="ENGLISH CLUB"
         brand="English Club · GNDEC"
@@ -105,20 +109,16 @@ export function Footer() {
         columns={ENGLISH_CLUB_COLUMNS}
         actions={[]}
         copyright={`© ${new Date().getFullYear()} English Club, GNDEC. Built by Genconians.`}
-        legal={[
-          { label: "GNDEC", href: "https://gndec.ac.in/" },
-          { label: "Applied Sciences", href: "https://appsc.gndec.ac.in/" },
-          { label: "Developers", href: "/developers" },
-        ]}
-        socials={[
-          { label: "Instagram", href: "https://www.instagram.com/englishclub_gndec/" },
-          { label: "LinkedIn", href: "https://in.linkedin.com/company/englishclubgndec" },
-          { label: "WhatsApp Community (Coming Soon)" },
-        ]}
+        legal={[]}
+        socials={[]}
         crew={ENGLISH_CLUB_CREW}
         doodles={["star", "sparkle", "heart", "bolt", "plane", "spiral"]}
-        preset="auto"
-        palette={{ accent: "var(--primary)" }}
+        preset={isLight ? "paper" : "auto"}
+        palette={
+          isLight
+            ? { background: "#ffffff", ink: "#0b1220", accent: "#1b36b6" }
+            : { background: "#090d16", ink: "#f8fafc", accent: "#4f75ff" }
+        }
         fontFamily="'Bricolage Grotesque', 'Arial Black', sans-serif"
         serifFamily="'Manrope', system-ui, sans-serif"
         height="auto"

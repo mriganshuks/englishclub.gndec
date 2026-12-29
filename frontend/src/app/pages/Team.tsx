@@ -265,12 +265,12 @@ export function Team() {
         </div>
 
         {/* Details (Strictly Centre-Aligned) */}
-        <div className="p-3 sm:p-5 w-full flex flex-col items-center text-center flex-1 justify-center gap-1.5 sm:gap-2.5">
+        <div className="p-3.5 sm:p-5 w-full flex flex-col items-center text-center flex-1 justify-center gap-2 sm:gap-2.5">
           {(spec.designation || spec.subtitle) && (
-            <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
               {spec.designation && (
                 <span
-                  className={`inline-flex items-center px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-semibold tracking-wide uppercase ${
+                  className={`inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-semibold tracking-wide uppercase ${
                     isConvener
                       ? "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
                       : isCoConvener
@@ -283,7 +283,7 @@ export function Team() {
               )}
 
               {spec.subtitle && (
-                <span className="inline-flex items-center px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-[11px] font-semibold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">
+                <span className="inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">
                   {spec.subtitle}
                 </span>
               )}
@@ -293,11 +293,11 @@ export function Team() {
           <h3
             className={`${
               isConvener
-                ? "text-base sm:text-2xl"
+                ? "text-lg sm:text-2xl"
                 : isExecutive
-                ? "text-sm sm:text-lg"
-                : "text-sm sm:text-xl"
-            } font-bold text-slate-950 dark:text-white min-h-[1.35rem] sm:min-h-[1.75rem] leading-snug`}
+                ? "text-base sm:text-xl"
+                : "text-base sm:text-xl"
+            } font-bold text-slate-950 dark:text-white min-h-[1.5rem] sm:min-h-[1.75rem] leading-snug`}
           >
             {spec.name || "\u00A0"}
           </h3>
@@ -309,7 +309,7 @@ export function Team() {
                   href={linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/5 hover:bg-[#4f75ff] border border-white/15 flex items-center justify-center transition-colors text-slate-300 hover:text-white"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-[#1b36b6] dark:hover:bg-[#4f75ff] border border-slate-200 dark:border-white/15 flex items-center justify-center transition-colors text-slate-600 dark:text-slate-300 hover:text-white"
                   title="LinkedIn"
                   aria-label={`${spec.name || spec.designation} LinkedIn`}
                 >
@@ -321,7 +321,7 @@ export function Team() {
                   href={githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/5 hover:bg-[#4f75ff] border border-white/15 flex items-center justify-center transition-colors text-slate-300 hover:text-white"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-[#1b36b6] dark:hover:bg-[#4f75ff] border border-slate-200 dark:border-white/15 flex items-center justify-center transition-colors text-slate-600 dark:text-slate-300 hover:text-white"
                   title="GitHub"
                   aria-label={`${spec.name || spec.designation} GitHub`}
                 >
@@ -333,7 +333,7 @@ export function Team() {
                   href={instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/5 hover:bg-[#4f75ff] border border-white/15 flex items-center justify-center transition-colors text-slate-300 hover:text-white"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-[#1b36b6] dark:hover:bg-[#4f75ff] border border-slate-200 dark:border-white/15 flex items-center justify-center transition-colors text-slate-600 dark:text-slate-300 hover:text-white"
                   title="Instagram"
                   aria-label={`${spec.name || spec.designation} Instagram`}
                 >
@@ -343,7 +343,7 @@ export function Team() {
               {email && (
                 <a
                   href={`mailto:${email}`}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/5 hover:bg-[#4f75ff] border border-white/15 flex items-center justify-center transition-colors text-slate-300 hover:text-white"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-[#1b36b6] dark:hover:bg-[#4f75ff] border border-slate-200 dark:border-white/15 flex items-center justify-center transition-colors text-slate-600 dark:text-slate-300 hover:text-white"
                   title="Email"
                   aria-label={`Email ${spec.name || spec.designation}`}
                 >
@@ -361,23 +361,23 @@ export function Team() {
     <div className="bg-background min-h-screen py-8 sm:py-14">
       <div className="max-w-6xl mx-auto px-3 sm:px-6 text-center">
         {/* Page Header */}
-        <header className="max-w-2xl mx-auto pb-6 sm:pb-10 border-b border-slate-200 dark:border-white/10 mb-10 sm:mb-16 text-center">
-          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-            Core Team Structure
+        <header className="max-w-2xl mx-auto pb-8 sm:pb-10 border-b border-slate-200 dark:border-white/10 mb-12 sm:mb-16 text-center">
+          <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]">
+            Our Team
           </h1>
-          <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-400 mt-2 sm:mt-3 mx-auto">
-            English Club · Guru Nanak Dev Engineering College, Ludhiana
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 mt-3 mx-auto leading-relaxed">
+            Meet the people behind the English Club and its activities at Guru Nanak Dev Engineering College, Ludhiana.
           </p>
         </header>
 
         {/* Faculty Mentors */}
-        <section className="mb-10 sm:mb-16 flex flex-col items-center">
-          <div className="mb-5 sm:mb-8 text-center">
-            <h2 className="text-lg sm:text-2xl font-bold text-slate-950 dark:text-white">
+        <section className="mb-12 sm:mb-16 flex flex-col items-center">
+          <div className="mb-6 sm:mb-8 text-center max-w-xl">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
               Faculty Mentors
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-              Department of Applied Sciences
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+              Faculty advisors from the Department of Applied Sciences guiding the society.
             </p>
           </div>
 
@@ -385,7 +385,7 @@ export function Team() {
             {FACULTY_MENTORS.map((mentor) => (
               <div
                 key={mentor.name}
-                className="w-full max-w-[320px] rounded-xl sm:rounded-2xl bg-[#f7f8fa] dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/10 p-3.5 sm:p-6 flex flex-col items-center text-center"
+                className="w-full max-w-[320px] rounded-xl sm:rounded-2xl bg-[#f7f8fa] dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/10 p-4 sm:p-6 flex flex-col items-center text-center"
               >
                 <div className="w-20 h-20 sm:w-32 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 mb-3 sm:mb-4">
                   <motion.img
@@ -401,11 +401,11 @@ export function Team() {
                   />
                 </div>
 
-                <span className="inline-block px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[10px] sm:text-xs font-semibold bg-[#eef2ff] dark:bg-[#4f75ff]/15 text-[#1b36b6] dark:text-[#86a2ff] mb-1.5 sm:mb-2">
+                <span className="inline-block px-2.5 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-[#eef2ff] dark:bg-[#4f75ff]/15 text-[#1b36b6] dark:text-[#86a2ff] mb-2">
                   {mentor.role || "Faculty Mentor"}
                 </span>
 
-                <h3 className="text-sm sm:text-xl font-bold text-slate-950 dark:text-white mb-3 sm:mb-4 leading-snug">
+                <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white mb-3.5 sm:mb-4 leading-snug">
                   {mentor.name}
                 </h3>
 
@@ -427,24 +427,30 @@ export function Team() {
         </section>
 
         {/* 1. Top Leadership — Convener */}
-        <section className="mb-10 sm:mb-16 pt-8 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
-          <div className="mb-5 sm:mb-7 text-center">
-            <h2 className="text-lg sm:text-2xl font-bold text-slate-950 dark:text-white">
+        <section className="mb-12 sm:mb-16 pt-10 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
+          <div className="mb-6 sm:mb-8 text-center max-w-xl">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
               Convener
             </h2>
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+              Leading the vision, planning and overall direction of the English Club.
+            </p>
           </div>
 
-          <div className="w-full max-w-[210px] sm:max-w-[300px] mx-auto">
+          <div className="w-full max-w-[220px] sm:max-w-[300px] mx-auto">
             <CoreMemberCard spec={CONVENER} tier="convener" />
           </div>
         </section>
 
         {/* 1b. Top Leadership — Co-Conveners */}
-        <section className="mb-10 sm:mb-20 pt-8 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
-          <div className="mb-5 sm:mb-7 text-center">
-            <h2 className="text-lg sm:text-2xl font-bold text-slate-950 dark:text-white">
+        <section className="mb-12 sm:mb-20 pt-10 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
+          <div className="mb-6 sm:mb-8 text-center max-w-xl">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
               Co-Conveners
             </h2>
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+              Coordinating operations, outreach and society-wide initiatives.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-8 w-full max-w-[632px] mx-auto justify-items-center">
@@ -457,11 +463,14 @@ export function Team() {
         </section>
 
         {/* 2. Department Heads */}
-        <section className="mb-10 sm:mb-20 pt-8 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
-          <div className="mb-5 sm:mb-8 text-center">
-            <h2 className="text-lg sm:text-2xl font-bold text-slate-950 dark:text-white">
+        <section className="mb-12 sm:mb-20 pt-10 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
+          <div className="mb-6 sm:mb-8 text-center max-w-xl">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
               Department Heads
             </h2>
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+              Driving creative, technical, documentation, discipline and event execution across teams.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-8 w-full max-w-[960px] mx-auto justify-items-center">
@@ -475,11 +484,14 @@ export function Team() {
 
         {/* 3. Executive Members */}
         {(loadingMembers || executiveMembers.length > 0) && (
-          <section className="pt-8 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
-            <div className="mb-5 sm:mb-8 text-center">
-              <h2 className="text-lg sm:text-2xl font-bold text-slate-950 dark:text-white">
+          <section className="pt-10 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
+            <div className="mb-6 sm:mb-8 text-center max-w-xl">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
                 Executive Members
               </h2>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+                Active organisers supporting club events, publications and campus community initiatives.
+              </p>
             </div>
 
             {loadingMembers ? (
@@ -487,11 +499,11 @@ export function Team() {
                 {[0, 1, 2, 3].map((idx) => (
                   <div
                     key={idx}
-                    className="w-full max-w-[260px] rounded-xl sm:rounded-2xl overflow-hidden border border-white/10 bg-[#111827]"
+                    className="w-full max-w-[260px] rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111827]"
                   >
-                    <div className="aspect-[4/5] bg-white/10 animate-pulse" />
+                    <div className="aspect-[4/5] bg-slate-200 dark:bg-white/10 animate-pulse" />
                     <div className="p-3 sm:p-4 space-y-2 flex flex-col items-center">
-                      <div className="h-4 sm:h-5 w-24 sm:w-32 rounded bg-white/10 animate-pulse" />
+                      <div className="h-4 sm:h-5 w-24 sm:w-32 rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
                     </div>
                   </div>
                 ))}

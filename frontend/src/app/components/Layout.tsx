@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import { PageTitle } from "./PageTitle";
+import { useTheme } from "./ThemeProvider";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -16,6 +17,8 @@ function ScrollToTop() {
 }
 
 export function Layout() {
+  const { theme } = useTheme();
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground overflow-x-clip transition-colors">
       <ScrollToTop />
@@ -25,7 +28,7 @@ export function Layout() {
         <Outlet />
       </main>
       <Footer />
-      <Toaster position="bottom-right" richColors />
+      <Toaster position="bottom-right" theme={theme} richColors />
     </div>
   );
 }

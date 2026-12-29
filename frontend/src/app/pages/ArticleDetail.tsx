@@ -71,15 +71,15 @@ export function ArticleDetail() {
 
   if (loading) {
     return (
-      <div className="bg-[#090d16] min-h-screen py-12">
+      <div className="bg-[#f7f8fa] dark:bg-[#090d16] min-h-screen py-12">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="h-4 w-32 rounded bg-white/10 animate-pulse" />
-          <div className="h-12 w-full rounded bg-white/10 animate-pulse" />
-          <div className="aspect-[16/9] rounded-2xl bg-white/10 animate-pulse" />
+          <div className="h-4 w-32 rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
+          <div className="h-12 w-full rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
+          <div className="aspect-[16/9] rounded-2xl bg-slate-200 dark:bg-white/10 animate-pulse" />
           <div className="space-y-3 pt-4">
-            <div className="h-4 w-full rounded bg-white/5 animate-pulse" />
-            <div className="h-4 w-5/6 rounded bg-white/5 animate-pulse" />
-            <div className="h-4 w-4/5 rounded bg-white/5 animate-pulse" />
+            <div className="h-4 w-full rounded bg-slate-200 dark:bg-white/5 animate-pulse" />
+            <div className="h-4 w-5/6 rounded bg-slate-200 dark:bg-white/5 animate-pulse" />
+            <div className="h-4 w-4/5 rounded bg-slate-200 dark:bg-white/5 animate-pulse" />
           </div>
         </div>
       </div>
@@ -88,10 +88,10 @@ export function ArticleDetail() {
 
   if (!article) {
     return (
-      <div className="bg-[#090d16] min-h-[70vh] flex items-center justify-center px-4">
+      <div className="bg-[#f7f8fa] dark:bg-[#090d16] min-h-[70vh] flex items-center justify-center px-4">
         <div className="max-w-md text-center space-y-4">
-          <h1 className="text-2xl font-bold text-white">Publication not found</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-slate-950 dark:text-white">Publication not found</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             This article may not be published yet or the link may be incorrect.
           </p>
           <LiquidMetalButton to="/articles" size="md" label="Back to Publications">
@@ -111,37 +111,37 @@ export function ArticleDetail() {
   )}`;
 
   return (
-    <div className="bg-[#090d16] min-h-screen py-10 sm:py-16">
+    <div className="bg-[#f7f8fa] dark:bg-[#090d16] min-h-screen py-10 sm:py-16">
       <article className="max-w-3xl mx-auto px-4 sm:px-6">
         <Link
           to="/articles"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 hover:text-white transition-colors mb-8"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white transition-colors mb-8"
         >
           <ArrowLeft className="w-4 h-4" />
           All Publications
         </Link>
 
         <header className="space-y-5">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-[1.12]">
+          <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]">
             {article.title}
           </h1>
 
           {article.description && (
-            <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
+            <p className="text-base sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed">
               {article.description}
             </p>
           )}
 
-          <div className="pt-4 pb-6 border-y border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="pt-4 pb-6 border-y border-slate-200 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-[#4f75ff]/20 text-[#86a2ff] font-bold text-xs flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-[#eef2ff] dark:bg-[#4f75ff]/20 text-[#1b36b6] dark:text-[#86a2ff] font-bold text-xs flex items-center justify-center shrink-0">
                 {(article.student_name || "EC").slice(0, 2).toUpperCase()}
               </div>
               <div>
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-slate-950 dark:text-white">
                   {article.student_name || "Author pending publication"}
                 </p>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
                   {article.student_class && <span>{article.student_class}</span>}
                   {article.submitted_at && (
                     <span className="inline-flex items-center gap-1">
@@ -191,7 +191,7 @@ export function ArticleDetail() {
         </header>
 
         {article.image_url && (
-          <div className="my-8 rounded-2xl overflow-hidden border border-white/10 bg-slate-900">
+          <div className="my-8 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-slate-900">
             <img
               src={article.image_url}
               alt={article.title}
@@ -202,18 +202,18 @@ export function ArticleDetail() {
 
         {article.body && (
           <div
-            className="prose prose-invert max-w-[70ch] mx-auto text-base sm:text-[17px] leading-[1.8] mt-8 prose-headings:font-[var(--font-display)] prose-headings:font-bold prose-a:text-[#86a2ff]"
+            className="prose prose-slate dark:prose-invert max-w-[70ch] mx-auto text-base sm:text-[1.125rem] leading-[1.85] mt-8 prose-headings:font-[var(--font-display)] prose-headings:font-bold prose-a:text-[#1b36b6] dark:prose-a:text-[#86a2ff]"
             dangerouslySetInnerHTML={{ __html: article.body }}
           />
         )}
 
-        <div className="mt-14 rounded-2xl border border-white/10 bg-[#0f1523] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mt-14 rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0f1523] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
               Have a piece you would like to publish?
             </h2>
-            <p className="text-sm text-slate-400 mt-1">
-              Share your writing with the English Club editorial desk.
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-1.5">
+              Share your essays, stories or reflections with the English Club editorial desk.
             </p>
           </div>
           <LiquidMetalButton
@@ -229,23 +229,28 @@ export function ArticleDetail() {
       </article>
 
       {related.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-16 pt-12 border-t border-white/10">
-          <h2 className="text-2xl font-bold text-white mb-6">More Publications</h2>
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-16 pt-12 border-t border-slate-200 dark:border-white/10">
+          <div className="mb-7 max-w-2xl">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+              More Publications
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+              Continue reading recent essays, stories and reflections from student writers.
+            </p>
+          </div>
           <div className="grid md:grid-cols-3 gap-6">
             {related.map((item) => (
               <Link
                 key={item.submission_id}
                 to={`/articles/${item.submission_id}`}
-                className="group rounded-2xl border border-white/10 bg-[#111827] hover:border-[#4f75ff]/55 transition-colors p-5 flex flex-col justify-between gap-4"
+                className="group rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/55 shadow-xs dark:shadow-none transition-colors p-5 sm:p-6 flex flex-col justify-between gap-4"
               >
-                <h3 className="text-base font-bold text-white group-hover:text-[#86a2ff] transition-colors line-clamp-2">
+                <h3 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
                   {item.title}
                 </h3>
-                <div className="flex items-center justify-between text-xs text-slate-400 pt-3 border-t border-white/10">
-                  <span className="font-semibold text-slate-200 truncate pr-2">
-                    {item.student_name || "Pending author"}
-                  </span>
-                  <span className="shrink-0">
+                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-200 dark:border-white/10">
+                  <Calendar className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                  <span>
                     {item.submitted_at ? formatDisplayDate(item.submitted_at) : "Coming soon"}
                   </span>
                 </div>

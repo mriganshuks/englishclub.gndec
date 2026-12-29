@@ -22,6 +22,7 @@ import {
   getEventPosterUrl,
   getEventRulebookUrl,
   getEventStatus,
+  getEventVenue,
   isCourtroomEvent,
   isFeedbackEligible,
 } from "../../lib/contentUtils";
@@ -112,11 +113,12 @@ export function Events() {
       const status = getEventStatus(ev.event_date);
       const matchesTab = filter === "all" || (filter === "active" && status !== "past");
 
+      const venue = getEventVenue(ev.event_venue, ev.event_name);
       const matchesQuery =
         !q ||
         ev.event_name.toLowerCase().includes(q) ||
         ev.event_short_description?.toLowerCase().includes(q) ||
-        ev.event_venue?.toLowerCase().includes(q);
+        venue.toLowerCase().includes(q);
 
       return matchesTab && matchesQuery;
     });
@@ -132,19 +134,17 @@ export function Events() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6 pb-6 sm:pb-8 border-b border-slate-200 dark:border-white/10">
-          <div className="max-w-2xl">
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight">
-              Events Hosted
-            </h1>
-          </div>
+          <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]">
+            Events Hosted
+          </h1>
           <LiquidMetalButton
             to="/register"
-            size="sm"
+            size="md"
             label="Register for an Event"
             className="shrink-0 self-start sm:self-auto"
           >
             <span>Register for an Event</span>
-            <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <ArrowUpRight className="w-4 h-4" />
           </LiquidMetalButton>
         </div>
 
@@ -233,6 +233,7 @@ export function Events() {
               const status = getEventStatus(event.event_date);
               const feedbackAllowed = isFeedbackEligible(event.event_date);
               const canRegister = status !== "past" && event.is_registration_open !== false;
+              const venue = getEventVenue(event.event_venue, event.event_name);
 
               return (
                 <article
@@ -253,31 +254,31 @@ export function Events() {
                     />
                   </Link>
 
-                  <div className="p-3 sm:p-5 flex flex-col flex-1">
-                    <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+                  <div className="p-3.5 sm:p-5 flex flex-col flex-1">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
                         {(status !== "past" || event.event_type === "TEAM") && (
-                          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {status !== "past" && (
                               <span
-                                className={`px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold ${
+                                className={`px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold ${
                                   status === "live"
                                     ? "bg-amber-500 text-slate-950"
-                                    : "bg-[#4f75ff] text-white"
+                                    : "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
                                 }`}
                               >
                                 {status === "live" ? "Live Today" : "Upcoming"}
                               </span>
                             )}
                             {event.event_type === "TEAM" && (
-                              <span className="px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold bg-white/10 text-slate-200">
+                              <span className="px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200">
                                 Team
                               </span>
                             )}
                           </div>
                         )}
                         <Link to={`/events/${event.event_id}`} className="block">
-                          <h2 className="text-sm sm:text-lg font-bold text-white group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                          <h2 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
                             {event.event_name}
                           </h2>
                         </Link>
@@ -286,27 +287,27 @@ export function Events() {
                         type="button"
                         onClick={(e) => handleShare(e, event)}
                         aria-label={`Copy share link for ${event.event_name}`}
-                        className="p-1.5 sm:p-2 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white border border-white/10 transition-colors cursor-pointer shrink-0"
+                        className="p-1.5 sm:p-2 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-white/10 transition-colors cursor-pointer shrink-0"
                       >
-                        <Share2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                        <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </button>
                     </div>
 
-                    <div className="mt-2.5 sm:mt-4 space-y-1 sm:space-y-2 text-[11px] sm:text-xs text-slate-400 flex-1">
+                    <div className="mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 flex-1">
                       <div className="flex items-center gap-1.5 sm:gap-2">
-                        <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                        <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
                         <span className="truncate">{formatDisplayDate(event.event_date)}</span>
                       </div>
                       {event.event_time && (
                         <div className="flex items-center gap-1.5 sm:gap-2">
-                          <Clock className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
                           <span className="truncate">{event.event_time}</span>
                         </div>
                       )}
-                      {event.event_venue && (
+                      {venue && (
                         <div className="flex items-center gap-1.5 sm:gap-2">
-                          <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                          <span className="truncate">{event.event_venue}</span>
+                          <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                          <span className="truncate">{venue}</span>
                         </div>
                       )}
                     </div>
