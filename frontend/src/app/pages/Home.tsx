@@ -14,6 +14,8 @@ import { submissionService, Submission } from "../../services/submissionService"
 import { settingsServices } from "../../services/settingsServices";
 import { supabase } from "../../lib/supabase";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
+import { MorphingText } from "../components/ui/morphing-text";
+import { AnimatedText } from "../components/ui/animated-text";
 import {
   ClubEvent,
   formatDisplayDate,
@@ -83,6 +85,11 @@ function AnimatedStatNumber({
 
   return <>{display}</>;
 }
+
+const HERO_HEADLINES = [
+  "The English Club",
+  "Where Quiet Thoughts\nLearn to Take the Floor",
+];
 
 const MISSION_COMMITMENTS = [
   {
@@ -271,14 +278,19 @@ export function Home() {
         {/* Centrally Aligned Editorial Typography & Actions */}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12 text-center">
           <motion.div
-            className="flex flex-col items-center"
+            className="flex flex-col items-center w-full"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           >
-            <h1 className="hero-headline-shine font-[var(--font-display)] text-[2rem] sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black tracking-[-0.03em] leading-[1.06] max-w-4xl">
-              <span className="block">Where Quiet Thoughts</span>
-              <span className="block">Learn to Take the Floor</span>
+            <h1 className="hero-headline-shadow w-full max-w-4xl">
+              <MorphingText
+                texts={HERO_HEADLINES}
+                morphTime={1.5}
+                cooldownTime={2.2}
+                className="font-[var(--font-display)] text-[2rem] sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black tracking-[-0.03em] leading-[1.08]"
+                textClassName="hero-headline-shine-fill"
+              />
             </h1>
 
             <p className="mt-4 sm:mt-6 text-sm sm:text-lg md:text-[1.2rem] text-slate-200/90 max-w-xl leading-relaxed font-normal drop-shadow-[0_1px_10px_rgba(9,13,22,0.55)]">
@@ -393,10 +405,13 @@ export function Home() {
       {/* Events Hosted Section — Minimal Compact Cards */}
       <section id="events-hosted" className="py-12 sm:py-18 lg:py-22 bg-[#f7f8fa] dark:bg-[#090d16] scroll-mt-20">
         <div className="max-w-7xl mx-auto px-3 sm:px-6">
-          <div className="flex items-center justify-between gap-4 mb-7 sm:mb-10">
-            <h2 className="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white">
-              Events Hosted
-            </h2>
+          <div className="flex items-center justify-between gap-4 mb-8 sm:mb-11">
+            <AnimatedText
+              text="Events Hosted"
+              as="h2"
+              align="left"
+              textClassName="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white"
+            />
             <Link
               to="/events"
               className="inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold text-[#1b36b6] dark:text-[#86a2ff] hover:underline shrink-0"
@@ -479,10 +494,13 @@ export function Home() {
       {/* Published Articles Section — Title-Focused Showcase + Submit CTA */}
       <section className="py-12 sm:py-18 lg:py-22 bg-white dark:bg-[#0f1523] border-y border-slate-200 dark:border-white/10">
         <div className="max-w-7xl mx-auto px-3 sm:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 mb-7 sm:mb-10">
-            <h2 className="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white">
-              Published Articles
-            </h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 mb-8 sm:mb-11">
+            <AnimatedText
+              text="Published Articles"
+              as="h2"
+              align="left"
+              textClassName="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white"
+            />
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 shrink-0">
               <LiquidMetalButton
                 to="/submit-article"
@@ -567,19 +585,26 @@ export function Home() {
       <section className="py-12 sm:py-18 lg:py-22 bg-[#f7f8fa] dark:bg-[#090d16]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            <div className="lg:col-span-5 space-y-4 sm:space-y-5">
-              <h2 className="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white">
-                Our Vision
-              </h2>
+            <div className="lg:col-span-5 space-y-5 sm:space-y-6">
+              <AnimatedText
+                text="Our Vision"
+                as="h2"
+                align="left"
+                textClassName="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white"
+              />
               <p className="text-lg sm:text-xl lg:text-[1.35rem] font-medium text-slate-800 dark:text-slate-100 leading-relaxed">
                 To empower students to become confident communicators, principled leaders, and lifelong learners who express their ideas with clarity, lead with integrity, and create meaningful impact in their careers and society.
               </p>
             </div>
 
             <div className="lg:col-span-7">
-              <h2 className="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white mb-6">
-                Our Mission
-              </h2>
+              <AnimatedText
+                text="Our Mission"
+                as="h2"
+                align="left"
+                className="mb-7"
+                textClassName="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.15] text-slate-950 dark:text-white"
+              />
               <div className="divide-y divide-slate-200 dark:divide-white/10 border-y border-slate-200 dark:border-white/10">
                 {MISSION_COMMITMENTS.map((item) => (
                   <div

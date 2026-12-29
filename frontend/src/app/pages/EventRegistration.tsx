@@ -4,6 +4,7 @@ import { useLocation } from "react-router";
 import { CheckCircle, AlertCircle, Loader2, Plus, Trash2, MessageCircle } from "lucide-react";
 import { eventService } from "../../services/eventService";
 import { registrationService } from "../../services/EventRegistration";
+import { AnimatedText } from "../components/ui/animated-text";
 
 interface TeamParticipant {
   id: string;
@@ -255,9 +256,13 @@ export function EventRegistration() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl text-gray-900 dark:text-white mb-4 sm:mb-6" style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 800 }}>
-            Event Registration
-          </h1>
+          <AnimatedText
+            text="Event Registration"
+            as="h1"
+            align="center"
+            className="mb-5 sm:mb-7"
+            textClassName="text-3xl sm:text-5xl lg:text-6xl text-slate-950 dark:text-white font-extrabold tracking-tight"
+          />
           <p className="text-base sm:text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto" style={{ fontFamily: 'Open Sans, sans-serif' }}>
             Register for our upcoming events and be part of something amazing
           </p>

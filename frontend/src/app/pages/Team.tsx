@@ -3,13 +3,13 @@ import { motion } from "motion/react";
 import {
   Linkedin,
   Mail,
-  Github,
   Instagram,
   ArrowUpRight,
 } from "lucide-react";
 import { memberService } from "../../services/memberService";
 import { supabase } from "../../lib/supabase";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
+import { AnimatedText } from "../components/ui/animated-text";
 
 interface ApiMember {
   member_id: string;
@@ -40,6 +40,8 @@ interface CoreMemberSpec {
   fallbackPhotoKey?: string | null;
   /** Force photograph space to remain blank */
   blankPhoto?: boolean;
+  /** Explicit Instagram URL override */
+  instagramUrl?: string;
 }
 
 interface FacultyMember {
@@ -58,6 +60,7 @@ const CONVENER: CoreMemberSpec = {
   name: "Mriganshu Kumar Singh",
   matchNames: ["mriganshu kumar singh", "mriganshu"],
   fallbackPhotoKey: "mriganshu_kumar_singh-anchoring_head-1786942190569-nve88.jpeg",
+  instagramUrl: "https://www.instagram.com/mriganshuks/",
 };
 
 const CO_CONVENERS: CoreMemberSpec[] = [
@@ -222,13 +225,13 @@ export function Team() {
       : spec.localPhotoUrl || (photoKey ? getPublicUrl(photoKey) : "");
 
     const linkedinUrl = spec.blankPhoto ? null : getSafeExternalUrl(matched?.socials?.linkedin);
-    const githubUrl = spec.blankPhoto ? null : getSafeExternalUrl(matched?.socials?.github);
-    const instagramUrl = spec.blankPhoto ? null : getSafeExternalUrl(matched?.socials?.instagram);
+    const instagramUrl = spec.blankPhoto
+      ? null
+      : getSafeExternalUrl(spec.instagramUrl || matched?.socials?.instagram);
     const email = spec.blankPhoto ? null : matched?.member_email || null;
-    const hasSocials = Boolean(linkedinUrl || githubUrl || instagramUrl || email);
+    const hasSocials = Boolean(linkedinUrl || instagramUrl || email);
 
     const isConvener = tier === "convener";
-    const isCoConvener = tier === "co-convener";
     const isExecutive = tier === "executive";
 
     return (
@@ -269,15 +272,7 @@ export function Team() {
           {(spec.designation || spec.subtitle) && (
             <div className="flex flex-wrap items-center justify-center gap-1.5">
               {spec.designation && (
-                <span
-                  className={`inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-semibold tracking-wide uppercase ${
-                    isConvener
-                      ? "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
-                      : isCoConvener
-                      ? "bg-[#eef2ff] dark:bg-[#4f75ff]/20 text-[#1b36b6] dark:text-[#86a2ff]"
-                      : "bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-slate-200"
-                  }`}
-                >
+                <span className="inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-semibold tracking-wide uppercase bg-[#1b36b6] dark:bg-[#4f75ff] text-white">
                   {spec.designation}
                 </span>
               )}
@@ -316,18 +311,6 @@ export function Team() {
                   <Linkedin className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </a>
               )}
-              {githubUrl && (
-                <a
-                  href={githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-[#1b36b6] dark:hover:bg-[#4f75ff] border border-slate-200 dark:border-white/15 flex items-center justify-center transition-colors text-slate-600 dark:text-slate-300 hover:text-white"
-                  title="GitHub"
-                  aria-label={`${spec.name || spec.designation} GitHub`}
-                >
-                  <Github className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                </a>
-              )}
               {instagramUrl && (
                 <a
                   href={instagramUrl}
@@ -361,24 +344,24 @@ export function Team() {
     <div className="bg-background min-h-screen py-8 sm:py-14">
       <div className="max-w-6xl mx-auto px-3 sm:px-6 text-center">
         {/* Page Header */}
-        <header className="max-w-2xl mx-auto pb-8 sm:pb-10 border-b border-slate-200 dark:border-white/10 mb-12 sm:mb-16 text-center">
-          <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]">
-            Our Team
-          </h1>
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 mt-3 mx-auto leading-relaxed">
-            Meet the people behind the English Club and its activities at Guru Nanak Dev Engineering College, Ludhiana.
-          </p>
+        <header className="max-w-3xl mx-auto pb-8 sm:pb-10 border-b border-slate-200 dark:border-white/10 mb-12 sm:mb-16 text-center">
+          <AnimatedText
+            text="OUR TEAM"
+            as="h1"
+            align="center"
+            textClassName="text-4xl sm:text-6xl lg:text-[4.25rem] font-black text-slate-950 dark:text-white tracking-tight leading-[1.08]"
+          />
         </header>
 
         {/* Faculty Mentors */}
         <section className="mb-12 sm:mb-16 flex flex-col items-center">
-          <div className="mb-6 sm:mb-8 text-center max-w-xl">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-              Faculty Mentors
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-              Faculty advisors from the Department of Applied Sciences guiding the society.
-            </p>
+          <div className="mb-7 sm:mb-9 text-center max-w-xl">
+            <AnimatedText
+              text="Faculty Mentors"
+              as="h2"
+              align="center"
+              textClassName="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-8 w-full max-w-[680px] mx-auto justify-items-center">
@@ -400,10 +383,6 @@ export function Team() {
                     loading="lazy"
                   />
                 </div>
-
-                <span className="inline-block px-2.5 py-0.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-[#eef2ff] dark:bg-[#4f75ff]/15 text-[#1b36b6] dark:text-[#86a2ff] mb-2">
-                  {mentor.role || "Faculty Mentor"}
-                </span>
 
                 <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white mb-3.5 sm:mb-4 leading-snug">
                   {mentor.name}
@@ -428,13 +407,13 @@ export function Team() {
 
         {/* 1. Top Leadership — Convener */}
         <section className="mb-12 sm:mb-16 pt-10 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
-          <div className="mb-6 sm:mb-8 text-center max-w-xl">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-              Convener
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-              Leading the vision, planning and overall direction of the English Club.
-            </p>
+          <div className="mb-7 sm:mb-9 text-center max-w-xl">
+            <AnimatedText
+              text="Convener"
+              as="h2"
+              align="center"
+              textClassName="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight"
+            />
           </div>
 
           <div className="w-full max-w-[220px] sm:max-w-[300px] mx-auto">
@@ -444,13 +423,13 @@ export function Team() {
 
         {/* 1b. Top Leadership — Co-Conveners */}
         <section className="mb-12 sm:mb-20 pt-10 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
-          <div className="mb-6 sm:mb-8 text-center max-w-xl">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-              Co-Conveners
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-              Coordinating operations, outreach and society-wide initiatives.
-            </p>
+          <div className="mb-7 sm:mb-9 text-center max-w-xl">
+            <AnimatedText
+              text="Co-Conveners"
+              as="h2"
+              align="center"
+              textClassName="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-8 w-full max-w-[632px] mx-auto justify-items-center">
@@ -464,13 +443,13 @@ export function Team() {
 
         {/* 2. Department Heads */}
         <section className="mb-12 sm:mb-20 pt-10 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
-          <div className="mb-6 sm:mb-8 text-center max-w-xl">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-              Department Heads
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-              Driving creative, technical, documentation, discipline and event execution across teams.
-            </p>
+          <div className="mb-7 sm:mb-9 text-center max-w-xl">
+            <AnimatedText
+              text="Department Heads"
+              as="h2"
+              align="center"
+              textClassName="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight"
+            />
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-8 w-full max-w-[960px] mx-auto justify-items-center">
@@ -485,13 +464,13 @@ export function Team() {
         {/* 3. Executive Members */}
         {(loadingMembers || executiveMembers.length > 0) && (
           <section className="pt-10 sm:pt-12 border-t border-slate-200/80 dark:border-white/10 flex flex-col items-center">
-            <div className="mb-6 sm:mb-8 text-center max-w-xl">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-                Executive Members
-              </h2>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                Active organisers supporting club events, publications and campus community initiatives.
-              </p>
+            <div className="mb-7 sm:mb-9 text-center max-w-xl">
+              <AnimatedText
+                text="Executive Members"
+                as="h2"
+                align="center"
+                textClassName="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight"
+              />
             </div>
 
             {loadingMembers ? (

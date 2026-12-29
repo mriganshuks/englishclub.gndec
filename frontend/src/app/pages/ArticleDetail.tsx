@@ -16,6 +16,7 @@ import {
   PublicationCardItem,
 } from "../../lib/contentUtils";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
+import { AnimatedText } from "../components/ui/animated-text";
 
 export function ArticleDetail() {
   const { submissionId } = useParams<{ submissionId: string }>();
@@ -121,10 +122,13 @@ export function ArticleDetail() {
           All Publications
         </Link>
 
-        <header className="space-y-5">
-          <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]">
-            {article.title}
-          </h1>
+        <header className="space-y-6">
+          <AnimatedText
+            text={article.title}
+            as="h1"
+            align="left"
+            textClassName="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]"
+          />
 
           {article.description && (
             <p className="text-base sm:text-xl text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -231,9 +235,13 @@ export function ArticleDetail() {
       {related.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 mt-16 pt-12 border-t border-slate-200 dark:border-white/10">
           <div className="mb-7 max-w-2xl">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
-              More Publications
-            </h2>
+            <AnimatedText
+              text="More Publications"
+              as="h2"
+              align="left"
+              className="mb-3"
+              textClassName="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight"
+            />
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
               Continue reading recent essays, stories and reflections from student writers.
             </p>

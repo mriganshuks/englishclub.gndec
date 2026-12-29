@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
+import { AnimatedText } from "../components/ui/animated-text";
 import { useState, useRef, useEffect, useMemo } from "react";
 import {
   CheckCircle,
@@ -681,12 +682,13 @@ export function SubmitArticle() {
             </button>
 
             <div className="text-center mb-8 sm:mb-12">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl text-gray-900 dark:text-white mb-3 sm:mb-4 tracking-tight font-extrabold" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                {isEditMode ? "Revise Your " : "Submit Your "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-blue-600">
-                  {isEditMode ? "Article" : "Contribution"}
-                </span>
-              </h1>
+              <AnimatedText
+                text={isEditMode ? "Revise Your Article" : "Submit Your Contribution"}
+                as="h1"
+                align="center"
+                className="mb-4 sm:mb-5"
+                textClassName="text-3xl sm:text-4xl lg:text-5xl text-slate-950 dark:text-white tracking-tight font-extrabold"
+              />
               <p className="text-base sm:text-lg text-gray-600 dark:text-gray-400" style={{ fontFamily: 'Open Sans, sans-serif' }}>
                 {isEditMode ? "Update your article content based on editorial feedback and resubmit for review." : "Fill out your academic details and compose your publication using the rich text editor."}
               </p>

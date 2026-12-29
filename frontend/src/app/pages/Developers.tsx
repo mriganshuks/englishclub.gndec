@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { Linkedin, Mail, Github, Instagram, Heart, Code2, Sparkles, ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
+import { AnimatedText } from "../components/ui/animated-text";
 
 interface Developer {
   name: string;
@@ -165,12 +166,13 @@ export function Developers() {
             <span>Built by Genconians</span>
           </div>
 
-          <h1
-            className="text-3xl sm:text-5xl lg:text-6xl text-gray-900 dark:text-white mb-4 sm:mb-6 bg-clip-text text-transparent bg-gradient-to-r from-purple-600 via-pink-500 to-blue-600 dark:from-purple-400 dark:via-pink-400 dark:to-blue-400 font-extrabold"
-            style={{ fontFamily: "Poppins, sans-serif" }}
-          >
-            Meet the Developers
-          </h1>
+          <AnimatedText
+            text="Meet the Developers"
+            as="h1"
+            align="center"
+            className="mb-5 sm:mb-7"
+            textClassName="text-3xl sm:text-5xl lg:text-6xl text-slate-950 dark:text-white font-extrabold tracking-tight"
+          />
 
           <p
             className="text-base sm:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto"

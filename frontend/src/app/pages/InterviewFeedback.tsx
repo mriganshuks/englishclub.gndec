@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "motion/react";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router";
+import { AnimatedText } from "../components/ui/animated-text";
 import {
   Sparkles,
   CheckCircle,
@@ -249,15 +250,13 @@ export function InterviewFeedbackPage() {
             </span>
           </div>
 
-          <h1
-            className="text-3xl sm:text-5xl font-black tracking-tight leading-tight"
-            style={{ fontFamily: "'Poppins', sans-serif" }}
-          >
-            Interview{" "}
-            <span className="bg-gradient-to-r from-amber-300 via-purple-300 to-cyan-300 bg-clip-text text-transparent">
-              Feedback Form
-            </span>
-          </h1>
+          <AnimatedText
+            text="Interview Feedback Form"
+            as="h1"
+            align="center"
+            className="mb-2"
+            textClassName="text-3xl sm:text-5xl font-black tracking-tight leading-tight text-white"
+          />
           <p className="text-sm sm:text-base text-gray-300 font-medium max-w-xl mx-auto">
             We value your voice! Tell us how your Wednesday interview went so we can keep improving and crafting awesome experiences.
           </p>

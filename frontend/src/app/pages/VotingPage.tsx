@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Toaster } from "sonner";
 import { votingService, AwardParticipant, AwardSettings } from "../../services/votingService";
 import { supabase } from "../../lib/supabase";
+import { AnimatedText } from "../components/ui/animated-text";
 
 export function VotingPage() {
   const [participants, setParticipants] = useState<AwardParticipant[]>([]);
@@ -149,16 +150,13 @@ export function VotingPage() {
             <span className="text-xs sm:text-sm font-bold uppercase tracking-wider">English Club Presents</span>
           </motion.div>
           
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-3xl sm:text-5xl md:text-7xl text-gray-900 dark:text-white mb-4 sm:mb-6"
-            style={{ fontFamily: 'Poppins, sans-serif', fontWeight: 800 }}
-          >
-            People's Choice <br/>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">Awards 🏆</span>
-          </motion.h1>
+          <AnimatedText
+            text="People's Choice Awards"
+            as="h1"
+            align="center"
+            className="mb-5 sm:mb-7"
+            textClassName="text-3xl sm:text-5xl md:text-6xl text-slate-950 dark:text-white font-extrabold tracking-tight"
+          />
 
           <motion.p
             initial={{ opacity: 0 }}

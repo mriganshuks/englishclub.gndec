@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { eventService } from "../../services/eventService";
 import { FeedbackModal } from "../components/FeedbackModal";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
+import { AnimatedText } from "../components/ui/animated-text";
 import {
   ClubEvent,
   formatDisplayDate,
@@ -170,9 +171,13 @@ export function EventDetail() {
                 )}
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.12]">
-                {event.event_name}
-              </h1>
+              <AnimatedText
+                text={event.event_name}
+                as="h1"
+                align="left"
+                className="mb-2"
+                textClassName="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.12]"
+              />
               <p className="text-base sm:text-lg lg:text-[1.125rem] text-slate-600 dark:text-slate-300 leading-relaxed">
                 {event.event_short_description}
               </p>
@@ -181,9 +186,13 @@ export function EventDetail() {
             {event.event_long_description && (
               <div className="pt-7 border-t border-slate-200 dark:border-white/10 space-y-3">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-slate-950 dark:text-white">
-                    About this Event
-                  </h2>
+                  <AnimatedText
+                    text="About this Event"
+                    as="h2"
+                    align="left"
+                    className="mb-2.5"
+                    textClassName="text-xl sm:text-2xl font-bold text-slate-950 dark:text-white"
+                  />
                   <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">
                     Format, overview and key details for participants.
                   </p>
@@ -199,9 +208,14 @@ export function EventDetail() {
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
             <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-[#f7f8fa] dark:bg-[#0f1523] p-5 sm:p-6 space-y-5">
               <div className="pb-3 border-b border-slate-200 dark:border-white/10">
-                <h2 className="text-base sm:text-lg font-bold text-slate-950 dark:text-white">
-                  Event Details
-                </h2>
+                <AnimatedText
+                  text="Event Details"
+                  as="h2"
+                  align="left"
+                  className="mb-2.5"
+                  underlineHeight="h-[2px]"
+                  textClassName="text-base sm:text-lg font-bold text-slate-950 dark:text-white"
+                />
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
                   Schedule, location and participation links.
                 </p>

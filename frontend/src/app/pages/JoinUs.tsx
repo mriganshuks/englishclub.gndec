@@ -1,4 +1,5 @@
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
+import { AnimatedText } from "../components/ui/animated-text";
 
 const WhatsAppIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
   <svg
@@ -19,9 +20,13 @@ export function JoinUs() {
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 py-16 bg-[#f7f8fa] dark:bg-[#090d16]">
       <div className="max-w-xl w-full text-center bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm p-8 sm:p-12">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-950 dark:text-white tracking-tight mb-3">
-          Join the English Club
-        </h1>
+        <AnimatedText
+          text="Join the English Club"
+          as="h1"
+          align="center"
+          className="mb-5"
+          textClassName="text-3xl sm:text-4xl font-extrabold text-slate-950 dark:text-white tracking-tight"
+        />
         <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
           Become part of GNDEC&apos;s community for speaking, debating, writing and leadership.
         </p>

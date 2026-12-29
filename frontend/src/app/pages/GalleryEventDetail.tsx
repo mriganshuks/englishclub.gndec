@@ -16,6 +16,7 @@ import {
 import { supabase } from "../../lib/supabase";
 import { formatDisplayDate } from "../../lib/contentUtils";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
+import { AnimatedText } from "../components/ui/animated-text";
 
 export function GalleryEventDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -158,9 +159,13 @@ export function GalleryEventDetail() {
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]">
-            {collection.event_name}
-          </h1>
+          <AnimatedText
+            text={collection.event_name}
+            as="h1"
+            align="left"
+            className="mb-2"
+            textClassName="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]"
+          />
 
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed pt-0.5">
             {collection.short_description ||

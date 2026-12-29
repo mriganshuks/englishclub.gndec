@@ -16,6 +16,7 @@ import { eventService } from "../../services/eventService";
 import { supabase } from "../../lib/supabase";
 import { FeedbackModal } from "../components/FeedbackModal";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
+import { AnimatedText } from "../components/ui/animated-text";
 import {
   ClubEvent,
   formatDisplayDate,
@@ -134,9 +135,12 @@ export function Events() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-6 pb-6 sm:pb-8 border-b border-slate-200 dark:border-white/10">
-          <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]">
-            Events Hosted
-          </h1>
+          <AnimatedText
+            text="Events Hosted"
+            as="h1"
+            align="left"
+            textClassName="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]"
+          />
           <LiquidMetalButton
             to="/register"
             size="md"

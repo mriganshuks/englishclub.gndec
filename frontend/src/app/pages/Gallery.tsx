@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
-import { Calendar, Images, ArrowRight } from "lucide-react";
+import { Images } from "lucide-react";
 import {
   galleryService,
   GalleryEventCollection,
 } from "../../services/galleryService";
 import { supabase } from "../../lib/supabase";
-import { formatDisplayDate, isCourtroomEvent } from "../../lib/contentUtils";
+import { isCourtroomEvent } from "../../lib/contentUtils";
+import { AnimatedText } from "../components/ui/animated-text";
 
 export function Gallery() {
   const [collections, setCollections] = useState<GalleryEventCollection[]>([]);
@@ -48,7 +49,6 @@ export function Gallery() {
   }, [loadCollections]);
 
   const totalPhotos = collections.reduce((acc, col) => acc + col.photos.length, 0);
-  const isSingleFeatured = collections.length === 1;
 
   return (
     <div className="bg-[#f7f8fa] dark:bg-[#090d16] min-h-screen py-8 sm:py-14">
@@ -56,9 +56,13 @@ export function Gallery() {
         {/* Editorial Header */}
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 sm:pb-8 border-b border-slate-200 dark:border-white/10">
           <div className="max-w-2xl">
-            <h1 className="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]">
-              Gallery
-            </h1>
+            <AnimatedText
+              text="Gallery"
+              as="h1"
+              align="left"
+              className="mb-3"
+              textClassName="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]"
+            />
             <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">
               Explore memorable moments and highlights from our club activities.
             </p>
@@ -80,16 +84,15 @@ export function Gallery() {
 
         {/* Collections */}
         {loading ? (
-          <div className="mt-10 grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[0, 1, 2].map((idx) => (
+          <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="rounded-2xl border border-slate-200 dark:border-white/10 overflow-hidden bg-white dark:bg-[#111827]"
+                className="rounded-xl sm:rounded-2xl border border-slate-200 dark:border-white/10 overflow-hidden bg-white dark:bg-[#111827]"
               >
                 <div className="aspect-[16/10] bg-slate-200 dark:bg-white/10 animate-pulse" />
-                <div className="p-6 space-y-3">
-                  <div className="h-6 w-2/3 rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
-                  <div className="h-4 w-full rounded bg-slate-100 dark:bg-white/5 animate-pulse" />
+                <div className="p-3.5 sm:p-5">
+                  <div className="h-5 w-2/3 rounded bg-slate-200 dark:bg-white/10 animate-pulse" />
                 </div>
               </div>
             ))}
@@ -102,111 +105,21 @@ export function Gallery() {
               Event collections appear here automatically as photographs are uploaded.
             </p>
           </div>
-        ) : isSingleFeatured ? (
-          /* Featured Editorial Showcase when 1 Event Collection exists */
-          <div className="mt-10">
-            {collections.map((collection) => {
-              const cover = collection.cover_image_url || collection.photos[0]?.image_url;
-              const previewThumbs = collection.photos.slice(1, 5);
-
-              return (
-                <motion.div
-                  key={collection.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                >
-                  <Link
-                    to={`/gallery/${collection.slug}`}
-                    className="group block rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/60 shadow-xs dark:shadow-none transition-colors overflow-hidden"
-                  >
-                    <div className="grid lg:grid-cols-12">
-                      <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[420px] overflow-hidden bg-slate-100 dark:bg-slate-950">
-                        <img
-                          src={cover}
-                          alt={collection.event_name}
-                          loading="eager"
-                          decoding="async"
-                          className={`w-full h-full object-cover ${
-                            isCourtroomEvent(collection.event_name)
-                              ? "object-[center_35%]"
-                              : "object-center"
-                          } group-hover:scale-[1.03] transition-transform duration-500 ease-out`}
-                        />
-                      </div>
-
-                      <div className="lg:col-span-5 p-4 sm:p-8 lg:p-10 flex flex-col justify-between gap-4 sm:gap-6">
-                        <div className="space-y-3 sm:space-y-4">
-                          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-semibold">
-                            <span className="inline-flex items-center gap-1.5 text-[#1b36b6] dark:text-[#86a2ff]">
-                              <Calendar className="w-4 h-4" />
-                              {formatDisplayDate(collection.event_date)}
-                            </span>
-                            <span className="text-slate-300 dark:text-white/25">·</span>
-                            <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                              <Images className="w-4 h-4 text-[#1b36b6] dark:text-[#86a2ff]" />
-                              {collection.photos.length} Photographs
-                            </span>
-                          </div>
-
-                          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors tracking-tight leading-tight">
-                            {collection.event_name}
-                          </h2>
-
-                          {collection.short_description && (
-                            <p className="text-sm sm:text-base lg:text-[1.0625rem] text-slate-600 dark:text-slate-300 leading-relaxed">
-                              {collection.short_description}
-                            </p>
-                          )}
-
-                          {previewThumbs.length > 0 && (
-                            <div className="pt-3 grid grid-cols-4 gap-2">
-                              {previewThumbs.map((thumb) => (
-                                <div
-                                  key={thumb.id}
-                                  className="aspect-square rounded-lg overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-slate-900"
-                                >
-                                  <img
-                                    src={thumb.image_url}
-                                    alt={thumb.caption || collection.event_name}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="w-full h-full object-cover object-top"
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="pt-5 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
-                          <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors">
-                            Open Event Gallery
-                            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </div>
         ) : (
-          /* Multi-Event Responsive Editorial Grid */
-          <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-7">
+          /* Compact Clickable Event Cards */
+          <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
             {collections.map((collection, idx) => {
               const cover = collection.cover_image_url || collection.photos[0]?.image_url;
               return (
                 <motion.div
                   key={collection.id}
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.25) }}
+                  transition={{ duration: 0.35, delay: Math.min(idx * 0.05, 0.25) }}
                 >
                   <Link
                     to={`/gallery/${collection.slug}`}
-                    className="group rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/60 shadow-xs dark:shadow-none transition-colors overflow-hidden flex flex-col h-full"
+                    className="group rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/60 shadow-xs dark:shadow-none transition-colors overflow-hidden flex flex-col h-full"
                   >
                     <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-950">
                       <img
@@ -218,37 +131,14 @@ export function Gallery() {
                           isCourtroomEvent(collection.event_name)
                             ? "object-[center_35%]"
                             : "object-center"
-                        } group-hover:scale-[1.04] transition-transform duration-500 ease-out`}
+                        } group-hover:scale-[1.04] transition-transform duration-300 ease-out`}
                       />
                     </div>
 
-                    <div className="p-6 flex flex-col flex-1 justify-between gap-4">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-semibold mb-2">
-                          <span className="inline-flex items-center gap-1.5 text-[#1b36b6] dark:text-[#86a2ff]">
-                            <Calendar className="w-4 h-4" />
-                            {formatDisplayDate(collection.event_date)}
-                          </span>
-                          <span className="text-slate-300 dark:text-white/25">·</span>
-                          <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                            <Images className="w-4 h-4 text-[#1b36b6] dark:text-[#86a2ff]" />
-                            {collection.photos.length} {collection.photos.length === 1 ? "Photo" : "Photos"}
-                          </span>
-                        </div>
-                        <h2 className="text-xl sm:text-2xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors leading-snug">
-                          {collection.event_name}
-                        </h2>
-                        {collection.short_description && (
-                          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 line-clamp-2 leading-relaxed">
-                            {collection.short_description}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="pt-4 border-t border-slate-200 dark:border-white/10 flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 group-hover:text-slate-950 dark:group-hover:text-white transition-colors">
-                        <span>View Collection</span>
-                        <ArrowRight className="w-4 h-4 text-[#1b36b6] dark:text-[#86a2ff] group-hover:translate-x-1 transition-transform" />
-                      </div>
+                    <div className="p-3.5 sm:p-5 flex items-center justify-between gap-2">
+                      <h2 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                        {collection.event_name}
+                      </h2>
                     </div>
                   </Link>
                 </motion.div>

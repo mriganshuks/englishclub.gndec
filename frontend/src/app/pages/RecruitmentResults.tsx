@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from "motion/react";
+import { AnimatedText } from "../components/ui/animated-text";
 import { useState, useEffect, useMemo } from "react";
 import {
   Trophy,
@@ -254,9 +255,13 @@ export function RecruitmentResults() {
             <Trophy className="w-4 h-4 text-amber-400" />
             Results Unavailable
           </div>
-          <h1 className="text-4xl sm:text-6xl font-black tracking-tight" style={{ fontFamily: "Poppins, sans-serif" }}>
-            Results are currently unavailable
-          </h1>
+          <AnimatedText
+            text="Results are currently unavailable"
+            as="h1"
+            align="center"
+            className="mb-2"
+            textClassName="text-4xl sm:text-6xl font-black tracking-tight text-white"
+          />
           <p className="text-gray-300 text-base sm:text-lg leading-relaxed" style={{ fontFamily: "Open Sans, sans-serif" }}>
             The admin has turned off public access to recruitment results for now. Please check back later.
           </p>
@@ -328,15 +333,13 @@ export function RecruitmentResults() {
             <Sparkles className="w-4 h-4 text-purple-400" />
           </div>
 
-          <h1
-            className="text-4xl sm:text-6xl font-black tracking-tight"
-            style={{ fontFamily: "'Poppins', sans-serif" }}
-          >
-            Welcome to the{" "}
-            <span className="bg-gradient-to-r from-cyan-400 via-purple-400 to-emerald-400 bg-clip-text text-transparent">
-              English Club Family!
-            </span>
-          </h1>
+          <AnimatedText
+            text="Welcome to the English Club Family!"
+            as="h1"
+            align="center"
+            className="mb-2"
+            textClassName="text-4xl sm:text-6xl font-black tracking-tight text-white"
+          />
 
           <p
             className="text-gray-300 text-base sm:text-lg max-w-2xl mx-auto font-medium leading-relaxed"
