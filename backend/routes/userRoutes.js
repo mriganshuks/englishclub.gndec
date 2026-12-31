@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/userController');
-const { verifyToken, allowRoles } = require('../middleware/authMiddleware');
+const { verifyToken, allowRoles, allowAdminOrSelf } = require('../middleware/authMiddleware');
 
 // Public route: Login
 // Path: /api/user/login
@@ -15,39 +15,39 @@ router.post('/logout', userController.logout);
 // Path: /api/user/me
 router.get('/me', verifyToken, userController.getMe);
 
-// Protected route: GET all users (MASTER / ADMIN only)
+// Protected route: GET all users (ADMIN only)
 // Path: /api/user/:user_id/getUsers
-router.get('/:user_id/getUsers', verifyToken, allowRoles('MASTER', 'ADMIN'), userController.getUsers);
+router.get('/:user_id/getUsers', verifyToken, allowRoles('ADMIN'), userController.getUsers);
 
-// Protected route: GET specific user (MASTER / ADMIN only)
+// Protected route: GET specific user (ADMIN or own profile)
 // Path: /api/user/:user_id
-router.get('/:user_id', verifyToken, allowRoles('MASTER', 'ADMIN'), userController.getUserById);
+router.get('/:user_id', verifyToken, allowAdminOrSelf, userController.getUserById);
 
-// Protected route: POST create user (MASTER / ADMIN only)
+// Protected route: POST create user (ADMIN only)
 // Path: /api/user/:user_id/createUser
-router.post('/:user_id/createUser', verifyToken, allowRoles('MASTER', 'ADMIN'), userController.createUser);
+router.post('/:user_id/createUser', verifyToken, allowRoles('ADMIN'), userController.createUser);
 
-// Protected route: PATCH update user details (MASTER / ADMIN only)
+// Protected route: PATCH update user details (ADMIN or own profile username)
 // Path: /api/user/:user_id/updateUser
-router.patch('/:user_id/updateUser', verifyToken, allowRoles('MASTER', 'ADMIN'), userController.updateUser);
+router.patch('/:user_id/updateUser', verifyToken, allowAdminOrSelf, userController.updateUser);
 
-// Protected route: PATCH update user password (MASTER / ADMIN only)
+// Protected route: PATCH update user password (ADMIN or own password)
 // Path: /api/user/:user_id/updatePassword
-router.patch('/:user_id/updatePassword', verifyToken, allowRoles('MASTER', 'ADMIN'), userController.updatePassword);
+router.patch('/:user_id/updatePassword', verifyToken, allowAdminOrSelf, userController.updatePassword);
 
 // GET user and member details by member_id
 // Path: /api/user/:member_id/getUserByMemberId
 router.get('/:member_id/getUserByMemberId', userController.getUserByMemberId);
 
-// Protected route: DELETE multiple users (MASTER / ADMIN only)
+// Protected route: DELETE multiple users (ADMIN only)
 // Path: /api/user/:user_id/deleteMultipleUsers
-router.delete('/:user_id/deleteMultipleUsers', verifyToken, allowRoles('MASTER', 'ADMIN'), userController.deleteMultipleUsers);
+router.delete('/:user_id/deleteMultipleUsers', verifyToken, allowRoles('ADMIN'), userController.deleteMultipleUsers);
 
 // Path: /api/user/deleteMultiple
-router.delete('/deleteMultiple', verifyToken, allowRoles('MASTER', 'ADMIN'), userController.deleteMultipleUsers);
+router.delete('/deleteMultiple', verifyToken, allowRoles('ADMIN'), userController.deleteMultipleUsers);
 
-// Protected route: DELETE user (MASTER / ADMIN only)
+// Protected route: DELETE user (ADMIN only)
 // Path: /api/user/:user_id
-router.delete('/:user_id', verifyToken, allowRoles('MASTER', 'ADMIN'), userController.deleteUser);
+router.delete('/:user_id', verifyToken, allowRoles('ADMIN'), userController.deleteUser);
 
 module.exports = router;

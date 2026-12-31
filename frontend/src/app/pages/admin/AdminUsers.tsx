@@ -165,7 +165,7 @@ export function AdminUsers() {
       setUserFormData({
         username: "",
         password: "",
-        role: roles[0]?.role_name || "MANAGER",
+        role: "MANAGER",
         department: "TECHNICAL",
       });
       setIsUserModalOpen(true);
@@ -405,10 +405,8 @@ export function AdminUsers() {
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
-      case "MASTER":
-        return "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-300 dark:border-purple-800";
       case "ADMIN":
-        return "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-300 dark:border-blue-800";
+        return "bg-[#eef2ff] text-[#1b36b6] dark:bg-[#4f75ff]/20 dark:text-[#86a2ff] border border-[#1b36b6]/30 dark:border-[#4f75ff]/40";
       case "MANAGER":
         return "bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-300 border border-green-300 dark:border-green-800";
       case "INTERVIEWEE":
@@ -421,16 +419,14 @@ export function AdminUsers() {
   const getRoleRank = (role?: string): number => {
     const r = (role || "").toUpperCase();
     switch (r) {
-      case "MASTER":
-        return 1;
       case "ADMIN":
-        return 2;
+        return 1;
       case "MANAGER":
-        return 3;
+        return 2;
       case "INTERVIEWEE":
-        return 5;
+        return 4;
       default:
-        return 4; // Custom roles (e.g. PARTICIPANT_SORTER)
+        return 3; // Custom roles (e.g. PARTICIPANT_SORTER)
     }
   };
 
@@ -454,12 +450,11 @@ export function AdminUsers() {
 
   const availableRoleOptions = Array.from(
     new Set([
-      "MASTER",
       "ADMIN",
       "MANAGER",
-      ...roles.map((r) => r.role_name.toUpperCase()),
+      ...roles.map((r) => r.role_name.toUpperCase()).filter((r) => r !== "MASTER"),
       "INTERVIEWEE",
-      ...users.map((u) => u.role?.toUpperCase()).filter(Boolean),
+      ...users.map((u) => u.role?.toUpperCase()).filter((r): r is string => Boolean(r && r !== "MASTER")),
     ])
   ).sort((a, b) => {
     const rankA = getRoleRank(a);
@@ -493,6 +488,7 @@ export function AdminUsers() {
   );
 
   const filteredRoles = roles.filter((r) => {
+    if (String(r.role_name || "").toUpperCase() === "MASTER") return false;
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
     return (
@@ -790,15 +786,17 @@ export function AdminUsers() {
         {activeTab === "roles" && (
           <div className="space-y-6">
             {/* Info Banner */}
-            <div className="flex items-start gap-3 p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800">
-              <Sparkles className="w-5 h-5 text-purple-600 dark:text-purple-400 mt-0.5 shrink-0" />
-              <div className="text-xs text-purple-900 dark:text-purple-200">
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#eef2ff] dark:bg-[#4f75ff]/10 border border-[#1b36b6]/20 dark:border-[#4f75ff]/30">
+              <Sparkles className="w-5 h-5 text-[#1b36b6] dark:text-[#86a2ff] mt-0.5 shrink-0" />
+              <div className="text-xs text-slate-800 dark:text-slate-200">
                 <p className="font-bold text-sm mb-0.5">Granular Role-Based Access Control</p>
                 <p>
-                  System roles (<code className="font-bold">MASTER</code>,{" "}
-                  <code className="font-bold">ADMIN</code>, <code className="font-bold">MANAGER</code>
-                  , <code className="font-bold">INTERVIEWEE</code>) have core presets. Custom roles allow
-                  tailoring exact read, write, update, and delete access across specific club administration panels.
+                  System roles (<code className="font-bold">ADMIN</code>,{" "}
+                  <code className="font-bold">MANAGER</code>,{" "}
+                  <code className="font-bold">INTERVIEWEE</code>) have core presets.{" "}
+                  <code className="font-bold">ADMIN</code> has full access, while{" "}
+                  <code className="font-bold">MANAGER</code> manages website events, gallery, registrations,
+                  recruitments, submissions, and voting without access to members or user accounts.
                 </p>
               </div>
             </div>

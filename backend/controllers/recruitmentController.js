@@ -535,7 +535,7 @@ const recruitmentController = {
     try {
       const resultsEnabled = await isResultsEnabled();
       const isAdminUser = Boolean(
-        req.user && ['MASTER', 'ADMIN', 'MANAGER', 'INTERVIEWEE'].includes(req.user.user_role)
+        req.user && ['ADMIN', 'MANAGER', 'INTERVIEWEE'].includes(req.user.user_role)
       );
 
       if (!resultsEnabled && !isAdminUser) {

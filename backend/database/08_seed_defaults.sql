@@ -11,20 +11,8 @@
 INSERT INTO public.roles (role_name, description, permissions, is_system)
 VALUES
     (
-        'MASTER',
-        'Full system administrative access to all panels, user accounts, and roles.',
-        ARRAY[
-            'READ_MEMBERS', 'WRITE_MEMBERS', 'UPDATE_MEMBERS', 'DELETE_MEMBERS',
-            'READ_EVENTS', 'WRITE_EVENTS', 'UPDATE_EVENTS', 'DELETE_EVENTS',
-            'READ_REGISTRATIONS', 'WRITE_REGISTRATIONS', 'UPDATE_REGISTRATIONS', 'DELETE_REGISTRATIONS',
-            'READ_RECRUITMENTS', 'WRITE_RECRUITMENTS', 'UPDATE_RECRUITMENTS', 'DELETE_RECRUITMENTS',
-            'READ_SUBMISSIONS', 'WRITE_SUBMISSIONS', 'UPDATE_SUBMISSIONS', 'DELETE_SUBMISSIONS'
-        ],
-        TRUE
-    ),
-    (
         'ADMIN',
-        'Administrative access to manage club data, users, and roles.',
+        'Full administrative access to all panels, members, user accounts, and roles.',
         ARRAY[
             'READ_MEMBERS', 'WRITE_MEMBERS', 'UPDATE_MEMBERS', 'DELETE_MEMBERS',
             'READ_EVENTS', 'WRITE_EVENTS', 'UPDATE_EVENTS', 'DELETE_EVENTS',
@@ -36,9 +24,8 @@ VALUES
     ),
     (
         'MANAGER',
-        'Operational management across all feature panels with no access to user accounts.',
+        'Manages events, gallery, registrations, recruitments, submissions, and voting without access to members or user accounts.',
         ARRAY[
-            'READ_MEMBERS', 'WRITE_MEMBERS', 'UPDATE_MEMBERS', 'DELETE_MEMBERS',
             'READ_EVENTS', 'WRITE_EVENTS', 'UPDATE_EVENTS', 'DELETE_EVENTS',
             'READ_REGISTRATIONS', 'WRITE_REGISTRATIONS', 'UPDATE_REGISTRATIONS', 'DELETE_REGISTRATIONS',
             'READ_RECRUITMENTS', 'WRITE_RECRUITMENTS', 'UPDATE_RECRUITMENTS', 'DELETE_RECRUITMENTS',

@@ -85,7 +85,8 @@ const userController = {
         return res.status(400).json({ error: 'User role is required' });
       }
 
-      const role = user_role.trim().toUpperCase();
+      const rawRole = user_role.trim().toUpperCase();
+      const role = rawRole === 'MASTER' ? 'ADMIN' : rawRole;
 
       // Hash the password
       const hashedPassword = await bcrypt.hash(user_password, 10);
@@ -128,6 +129,15 @@ const userController = {
       // Allow editing fields
       const updateData = { ...req.body };
       delete updateData.user_id;
+      const requesterRole = String(req.user?.user_role || '').toUpperCase();
+      if (requesterRole !== 'ADMIN') {
+        // Non-admin users can only update their own username, never escalate role or member link
+        delete updateData.user_role;
+        delete updateData.member_id;
+      } else if (updateData.user_role) {
+        const normalizedRole = String(updateData.user_role).trim().toUpperCase();
+        updateData.user_role = normalizedRole === 'MASTER' ? 'ADMIN' : normalizedRole;
+      }
       // Note: we can allow updating password if needed, but usually it's a separate route
       if (updateData.user_password) {
           updateData.user_password = await bcrypt.hash(updateData.user_password, 10);
@@ -387,7 +397,7 @@ const userController = {
           .from('users')
           .select('user_id')
           .neq('user_id', user_id)
-          .in('user_role', ['MASTER', 'ADMIN'])
+          .eq('user_role', 'ADMIN')
           .limit(1);
 
         if (fallbackUsers && fallbackUsers.length > 0) {
@@ -482,7 +492,7 @@ const userController = {
           .from('users')
           .select('user_id')
           .not('user_id', 'in', `(${user_ids.join(',')})`)
-          .in('user_role', ['MASTER', 'ADMIN'])
+          .eq('user_role', 'ADMIN')
           .limit(1);
 
         if (fallbackUsers && fallbackUsers.length > 0) {

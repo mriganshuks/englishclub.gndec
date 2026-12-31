@@ -89,6 +89,18 @@ const allowRoles = (...allowedRoles) => {
   };
 };
 
+const allowAdminOrSelf = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Unauthorized: No active session' });
+  }
+  const userRole = String(req.user.user_role || '').toUpperCase().trim();
+  const isSelf = String(req.user.user_id) === String(req.params.user_id);
+  if (userRole === 'ADMIN' || isSelf) {
+    return next();
+  }
+  return res.status(403).json({ error: 'Forbidden: Insufficient permissions for this role' });
+};
+
 // Granular RBAC Permission Middleware
 const requirePermission = (permission) => {
   return async (req, res, next) => {
@@ -98,17 +110,12 @@ const requirePermission = (permission) => {
 
     const userRole = String(req.user.user_role || '').toUpperCase().trim();
 
-    // MASTER & ADMIN have super-admin privileges across all routes
-    if (userRole === 'MASTER' || userRole === 'ADMIN') {
+    // ADMIN has full access across all routes
+    if (userRole === 'ADMIN') {
       return next();
     }
 
-    // MANAGER has full access across all regular panel permissions
-    if (userRole === 'MANAGER') {
-      return next();
-    }
-
-    // Check custom or specific role permissions
+    // Check role permissions (including MANAGER, INTERVIEWEE, and custom roles)
     try {
       const permissions = await fetchRolePermissions(userRole);
       if (permissions.includes(permission)) {
@@ -153,6 +160,7 @@ module.exports = {
   verifyToken,
   restrictRoles,
   allowRoles,
+  allowAdminOrSelf,
   requirePermission,
   optionalVerifyToken,
   fetchRolePermissions,

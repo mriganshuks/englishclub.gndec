@@ -63,15 +63,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAuthenticated = !!userId || !!user;
   const roleUpper = String(user?.user_role || '').toUpperCase();
-  const isMasterOrAdmin = roleUpper === 'MASTER' || roleUpper === 'ADMIN';
+  const isMasterOrAdmin = roleUpper === 'ADMIN';
   const isManager = roleUpper === 'MANAGER';
 
   const hasPermission = (permission: string): boolean => {
     if (!user) return false;
-    // MASTER and ADMIN have universal access
+    // ADMIN has full access to every panel and action
     if (isMasterOrAdmin) return true;
-    // MANAGER has access to all standard features
-    if (isManager) return true;
+    // MANAGER can manage website operations (events, gallery, registrations, recruitments, submissions, voting)
+    // but cannot view, edit, or remove club members or user accounts
+    if (isManager) return !permission.endsWith('_MEMBERS');
     // Check custom role permissions array
     const userPermissions = user.permissions || [];
     return userPermissions.includes(permission);
@@ -83,17 +84,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Settings is open to all authenticated users
     if (panel === 'settings') return true;
 
-    // User Accounts is strictly reserved for MASTER and ADMIN
+    // User Accounts is strictly reserved for ADMIN
     if (panel === 'users') return isMasterOrAdmin;
+
+    // ADMIN has universal panel access
+    if (isMasterOrAdmin) return true;
+
+    // MANAGER can manage everything except Members and User Accounts
+    if (isManager) return panel !== 'members' && panel !== 'users';
 
     // People's Choice voting panel
     if (panel === 'vote') return roleUpper !== 'INTERVIEWEE';
-
-    // MASTER and ADMIN have universal panel access
-    if (isMasterOrAdmin) return true;
-
-    // MANAGER has access to all feature panels (except users)
-    if (isManager) return true;
 
     // Specific panel read permissions
     const panelPermMap: Record<string, string> = {
