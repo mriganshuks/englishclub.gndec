@@ -2,13 +2,13 @@ import { liquidMetalFragmentShader, ShaderMount } from "@paper-design/shaders";
 import { Sparkles } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { cn } from "./utils";
 
 export interface LiquidMetalButtonProps {
   label?: string;
   children?: React.ReactNode;
-  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  onClick?: (e: React.MouseEvent<HTMLElement>) => void;
   viewMode?: "text" | "icon";
   to?: string;
   toState?: unknown;
@@ -37,6 +37,7 @@ function ensureLiquidMetalStyles() {
       position: absolute !important;
       inset: 0 !important;
       border-radius: 9999px !important;
+      pointer-events: none !important;
     }
     @keyframes lm-ripple {
       0% {
@@ -94,7 +95,6 @@ export function LiquidMetalButton({
   className,
   ariaLabel,
 }: LiquidMetalButtonProps) {
-  const navigate = useNavigate();
   const [isHovered, setIsHovered] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
   const [inView, setInView] = useState(false);
@@ -103,7 +103,6 @@ export function LiquidMetalButton({
   const shaderRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const shaderMount = useRef<any>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const rippleId = useRef(0);
 
   useEffect(() => {
@@ -194,7 +193,7 @@ export function LiquidMetalButton({
     shaderMount.current?.setSpeed?.(0.6);
   };
 
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const handleClick = (e: React.MouseEvent<HTMLElement>) => {
     if (disabled) {
       e.preventDefault();
       return;
@@ -207,30 +206,16 @@ export function LiquidMetalButton({
       }, 300);
     }
 
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const ripple = { x, y, id: rippleId.current++ };
-      setRipples((prev) => [...prev, ripple]);
-      window.setTimeout(() => {
-        setRipples((prev) => prev.filter((r) => r.id !== ripple.id));
-      }, 600);
-    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const ripple = { x, y, id: rippleId.current++ };
+    setRipples((prev) => [...prev, ripple]);
+    window.setTimeout(() => {
+      setRipples((prev) => prev.filter((r) => r.id !== ripple.id));
+    }, 600);
 
     onClick?.(e);
-
-    if (!e.defaultPrevented) {
-      if (to) {
-        navigate(to, toState ? { state: toState } : undefined);
-      } else if (href) {
-        if (target === "_blank") {
-          window.open(href, "_blank", rel || "noopener,noreferrer");
-        } else {
-          window.location.href = href;
-        }
-      }
-    }
   };
 
   const sizeClasses =
@@ -245,6 +230,65 @@ export function LiquidMetalButton({
       : size === "lg"
       ? "h-10 sm:h-12 px-4 sm:px-6 text-xs sm:text-base"
       : "h-9 sm:h-11 px-4 sm:px-5 text-xs sm:text-sm";
+
+  const capsuleClassName = cn(
+    "relative z-10 rounded-full flex items-center justify-center gap-2 font-semibold whitespace-nowrap overflow-hidden no-underline outline-none focus-visible:ring-2 focus-visible:ring-[#6b8cff] transition-colors",
+    fullWidth && "w-full",
+    disabled ? "cursor-not-allowed" : "cursor-pointer",
+    sizeClasses
+  );
+
+  const capsuleStyle: React.CSSProperties = {
+    background: "linear-gradient(180deg, #222634 0%, #090c14 100%)",
+    boxShadow: isPressed
+      ? "inset 0 2px 5px rgba(0, 0, 0, 0.7)"
+      : "inset 0 1px 0 rgba(255, 255, 255, 0.14)",
+    color: isHovered ? "#ffffff" : "#e2e8f0",
+    textShadow: "0 1px 2px rgba(0, 0, 0, 0.65)",
+  };
+
+  const innerContent = (
+    <>
+      {viewMode === "icon" ? (
+        children || <Sparkles size={16} />
+      ) : (
+        <span className="relative z-10 inline-flex items-center justify-center gap-2">
+          {children || label}
+        </span>
+      )}
+
+      {ripples.map((ripple) => (
+        <span
+          key={ripple.id}
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: `${ripple.x}px`,
+            top: `${ripple.y}px`,
+            width: "22px",
+            height: "22px",
+            borderRadius: "50%",
+            background:
+              "radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 70%)",
+            pointerEvents: "none",
+            animation: "lm-ripple 0.6s ease-out",
+          }}
+        />
+      ))}
+    </>
+  );
+
+  const sharedInteractionProps = {
+    "data-lm-btn": "1",
+    onClick: handleClick,
+    onMouseEnter: handleMouseEnter,
+    onMouseLeave: handleMouseLeave,
+    onMouseDown: () => !disabled && setIsPressed(true),
+    onMouseUp: () => setIsPressed(false),
+    "aria-label": ariaLabel || label,
+    className: capsuleClassName,
+    style: capsuleStyle,
+  };
 
   return (
     <div
@@ -278,60 +322,25 @@ export function LiquidMetalButton({
           className="lm-shader-host absolute inset-0 rounded-full overflow-hidden pointer-events-none"
         />
 
-        {/* Sculpted Dark Inner Capsule Button */}
-        <button
-          ref={buttonRef}
-          data-lm-btn="1"
-          type={type}
-          disabled={disabled}
-          onClick={handleClick}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          onMouseDown={() => !disabled && setIsPressed(true)}
-          onMouseUp={() => setIsPressed(false)}
-          aria-label={ariaLabel || label}
-          className={cn(
-            "relative z-10 rounded-full flex items-center justify-center gap-2 font-semibold whitespace-nowrap overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[#6b8cff] transition-colors",
-            fullWidth && "w-full",
-            disabled ? "cursor-not-allowed" : "cursor-pointer",
-            sizeClasses
-          )}
-          style={{
-            background: "linear-gradient(180deg, #222634 0%, #090c14 100%)",
-            boxShadow: isPressed
-              ? "inset 0 2px 5px rgba(0, 0, 0, 0.7)"
-              : "inset 0 1px 0 rgba(255, 255, 255, 0.14)",
-            color: isHovered ? "#ffffff" : "#e2e8f0",
-            textShadow: "0 1px 2px rgba(0, 0, 0, 0.65)",
-          }}
-        >
-          {viewMode === "icon" ? (
-            children || <Sparkles size={16} />
-          ) : (
-            <span className="relative z-10 inline-flex items-center justify-center gap-2">
-              {children || label}
-            </span>
-          )}
-
-          {ripples.map((ripple) => (
-            <span
-              key={ripple.id}
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                left: `${ripple.x}px`,
-                top: `${ripple.y}px`,
-                width: "22px",
-                height: "22px",
-                borderRadius: "50%",
-                background:
-                  "radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 70%)",
-                pointerEvents: "none",
-                animation: "lm-ripple 0.6s ease-out",
-              }}
-            />
-          ))}
-        </button>
+        {/* Sculpted Dark Inner Capsule (native <a> / <Link> for links, <button> for actions) */}
+        {href && !disabled ? (
+          <a
+            href={href}
+            target={target}
+            rel={target === "_blank" ? rel || "noopener noreferrer" : rel}
+            {...sharedInteractionProps}
+          >
+            {innerContent}
+          </a>
+        ) : to && !disabled ? (
+          <Link to={to} state={toState} {...sharedInteractionProps}>
+            {innerContent}
+          </Link>
+        ) : (
+          <button type={type} disabled={disabled} {...sharedInteractionProps}>
+            {innerContent}
+          </button>
+        )}
       </div>
     </div>
   );
