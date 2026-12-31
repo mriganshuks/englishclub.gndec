@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import {
   ArrowDown,
   ArrowRight,
+  Instagram,
   PenTool,
   Image as ImageIcon,
   User,
@@ -306,21 +307,35 @@ export function Home() {
               A space for speaking, debating and expressing.
             </p>
 
-            <div className="mt-7 sm:mt-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <div className="mt-6 sm:mt-8 flex flex-col items-center gap-3 sm:gap-4">
+              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                <LiquidMetalButton
+                  to="/events"
+                  size="lg"
+                  label="Explore Events"
+                >
+                  <span>Explore Events</span>
+                  <ArrowRight className="w-4 h-4" />
+                </LiquidMetalButton>
+                <LiquidMetalButton
+                  href="https://chat.whatsapp.com/DVYzuZhA0mJKE8db3YLH8a"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  size="lg"
+                  label="Join Community"
+                >
+                  <span>Join Community</span>
+                </LiquidMetalButton>
+              </div>
               <LiquidMetalButton
-                to="/events"
-                size="lg"
-                label="Explore Events"
+                href="https://www.instagram.com/englishclub_gndec/"
+                target="_blank"
+                rel="noopener noreferrer"
+                size="md"
+                label="Instagram"
               >
-                <span>Explore Events</span>
-                <ArrowRight className="w-4 h-4" />
-              </LiquidMetalButton>
-              <LiquidMetalButton
-                to="/articles"
-                size="lg"
-                label="Read Publications"
-              >
-                <span>Read Publications</span>
+                <Instagram className="w-4 h-4" />
+                <span>Instagram</span>
               </LiquidMetalButton>
             </div>
           </motion.div>
