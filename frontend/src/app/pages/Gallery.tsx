@@ -48,38 +48,17 @@ export function Gallery() {
     };
   }, [loadCollections]);
 
-  const totalPhotos = collections.reduce((acc, col) => acc + col.photos.length, 0);
-
   return (
     <div className="bg-[#f7f8fa] dark:bg-[#090d16] min-h-screen py-8 sm:py-14">
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
         {/* Editorial Header */}
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 sm:pb-8 border-b border-slate-200 dark:border-white/10">
-          <div className="max-w-2xl">
-            <AnimatedText
-              text="Gallery"
-              as="h1"
-              align="left"
-              className="mb-3"
-              textClassName="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]"
-            />
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">
-              Explore memorable moments and highlights from our club activities.
-            </p>
-          </div>
-          {!loading && collections.length > 0 && (
-            <div className="flex items-center gap-5 text-sm sm:text-base text-slate-600 dark:text-slate-300 shrink-0 tabular-nums">
-              <span>
-                <strong className="text-slate-950 dark:text-white font-semibold">{collections.length}</strong>{" "}
-                {collections.length === 1 ? "Event" : "Events"}
-              </span>
-              <span className="text-slate-300 dark:text-white/20">·</span>
-              <span>
-                <strong className="text-slate-950 dark:text-white font-semibold">{totalPhotos}</strong>{" "}
-                {totalPhotos === 1 ? "Photograph" : "Photographs"}
-              </span>
-            </div>
-          )}
+        <header className="pb-6 sm:pb-8 border-b border-slate-200 dark:border-white/10">
+          <AnimatedText
+            text="Gallery"
+            as="h1"
+            align="left"
+            textClassName="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.1]"
+          />
         </header>
 
         {/* Collections */}

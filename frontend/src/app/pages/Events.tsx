@@ -206,27 +206,19 @@ export function Events() {
             ))}
           </div>
         ) : filteredEvents.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-white/15 bg-[#f7f8fa] dark:bg-[#0f1523] py-16 px-6 text-center">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              No matching events found
+          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-white/15 bg-[#f7f8fa] dark:bg-[#0f1523] py-20 sm:py-24 px-6 text-center">
+            <h2 className="font-[var(--font-display)] text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              No events found
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 max-w-md mx-auto">
-              {searchQuery
-                ? `No events matched "${searchQuery}". Try clearing your search or switching tabs.`
-                : "There are no events in this category right now."}
-            </p>
-            {(searchQuery || filter !== "all") && (
+            {searchQuery && (
               <div className="mt-5">
                 <LiquidMetalButton
-                  onClick={() => {
-                    setSearchQuery("");
-                    setFilter("all");
-                  }}
+                  onClick={() => setSearchQuery("")}
                   size="sm"
-                  label="Reset filters"
+                  label="Clear search"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>Reset filters</span>
+                  <span>Clear search</span>
                 </LiquidMetalButton>
               </div>
             )}

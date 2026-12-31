@@ -7,6 +7,7 @@ import {
   Check,
   ArrowUpRight,
   PenTool,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
 import { submissionService } from "../../services/submissionService";
@@ -257,9 +258,9 @@ export function ArticleDetail() {
                   {item.title}
                 </h3>
                 <div className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-200 dark:border-white/10">
-                  <Calendar className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                  <span>
-                    {item.submitted_at ? formatDisplayDate(item.submitted_at) : "Coming soon"}
+                  <User className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                  <span className="truncate">
+                    {item.student_name || "English Club Editorial"}
                   </span>
                 </div>
               </Link>

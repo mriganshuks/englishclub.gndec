@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Calendar, Image as ImageIcon, PenTool, Search, RotateCcw, Share2 } from "lucide-react";
+import { Image as ImageIcon, PenTool, Search, RotateCcw, Share2, User } from "lucide-react";
 import { toast } from "sonner";
 import { submissionService, Submission } from "../../services/submissionService";
 import { supabase } from "../../lib/supabase";
-import { formatDisplayDate, mergePublications } from "../../lib/contentUtils";
+import { mergePublications } from "../../lib/contentUtils";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
 
@@ -180,9 +180,9 @@ export function Articles() {
                   </h2>
 
                   <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
-                    <span className="inline-flex items-center gap-1.5 shrink-0">
-                      <Calendar className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                      {formatDisplayDate(article.submitted_at)}
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                      <User className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                      <span className="truncate">{article.student_name || "English Club Editorial"}</span>
                     </span>
                     <button
                       type="button"

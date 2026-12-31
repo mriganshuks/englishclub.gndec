@@ -42,6 +42,10 @@ interface CoreMemberSpec {
   blankPhoto?: boolean;
   /** Explicit Instagram URL override */
   instagramUrl?: string;
+  /** Explicit Email override */
+  email?: string;
+  /** Hide Instagram link for this member */
+  hideInstagram?: boolean;
 }
 
 interface FacultyMember {
@@ -70,6 +74,8 @@ const CO_CONVENERS: CoreMemberSpec[] = [
     id: "co-convener-randeep",
     designation: "CO-CONVENER",
     name: "Randeep Aulakh",
+    matchNames: ["randeep singh aulakh", "randeep aulakh", "randeep"],
+    email: "randeepsinghaulakh2006@gmail.com",
     localPhotoUrl: "/team/randeep.jpg",
     photoPositionClass: "object-top",
   },
@@ -79,6 +85,7 @@ const CO_CONVENERS: CoreMemberSpec[] = [
     name: "Anshul Janghu",
     matchNames: ["anshul janghu", "anshul jhanghu"],
     fallbackPhotoKey: "anshul_jhanghu-promotion_head-1786906607558-m0b50.jpeg",
+    hideInstagram: true,
   },
 ];
 
@@ -227,10 +234,11 @@ export function Team() {
       : spec.localPhotoUrl || (photoKey ? getPublicUrl(photoKey) : "");
 
     const linkedinUrl = spec.blankPhoto ? null : getSafeExternalUrl(matched?.socials?.linkedin);
-    const instagramUrl = spec.blankPhoto
-      ? null
-      : getSafeExternalUrl(spec.instagramUrl || matched?.socials?.instagram);
-    const email = spec.blankPhoto ? null : matched?.member_email || null;
+    const instagramUrl =
+      spec.blankPhoto || spec.hideInstagram
+        ? null
+        : getSafeExternalUrl(spec.instagramUrl || matched?.socials?.instagram);
+    const email = spec.blankPhoto ? null : spec.email || matched?.member_email || null;
     const hasSocials = Boolean(linkedinUrl || instagramUrl || email);
 
     const isConvener = tier === "convener";

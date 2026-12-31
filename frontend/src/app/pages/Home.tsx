@@ -4,9 +4,9 @@ import { Link } from "react-router";
 import {
   ArrowDown,
   ArrowRight,
-  Calendar,
   PenTool,
   Image as ImageIcon,
+  User,
 } from "lucide-react";
 import { eventService } from "../../services/eventService";
 import { memberService } from "../../services/memberService";
@@ -18,7 +18,6 @@ import { MorphingText } from "../components/ui/morphing-text";
 import { AnimatedText } from "../components/ui/animated-text";
 import {
   ClubEvent,
-  formatDisplayDate,
   getEventPosterUrl,
   getEventStatus,
   isCourtroomEvent,
@@ -580,8 +579,8 @@ export function Home() {
                     </h3>
 
                     <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
-                      <Calendar className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                      <span>{formatDisplayDate(article.submitted_at)}</span>
+                      <User className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                      <span className="truncate">{article.student_name || "English Club Editorial"}</span>
                     </div>
                   </div>
                 </Link>
