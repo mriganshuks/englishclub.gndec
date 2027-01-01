@@ -18,6 +18,8 @@ import {
 } from "../../lib/contentUtils";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
+import { sanitizeHtml } from "../../lib/sanitizeHtml";
+import { safeCopyText } from "../../lib/clipboard";
 
 export function ArticleDetail() {
   const { submissionId } = useParams<{ submissionId: string }>();
@@ -62,7 +64,7 @@ export function ArticleDetail() {
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await safeCopyText(shareUrl);
       setCopied(true);
       toast.success("Article link copied");
       setTimeout(() => setCopied(false), 2000);
@@ -208,7 +210,7 @@ export function ArticleDetail() {
         {article.body && (
           <div
             className="prose prose-slate dark:prose-invert max-w-[70ch] mx-auto text-base sm:text-[1.125rem] leading-[1.85] mt-8 prose-headings:font-[var(--font-display)] prose-headings:font-bold prose-a:text-[#1b36b6] dark:prose-a:text-[#86a2ff]"
-            dangerouslySetInnerHTML={{ __html: article.body }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.body) }}
           />
         )}
 

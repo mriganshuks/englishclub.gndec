@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { userService } from "../../services/userService";
+import { clearSessionTokens } from "../../lib/apiClient";
 
 export interface UserProfile {
   user_id: string;
@@ -46,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (isMounted) {
           setUser(null);
           setUserId(null);
-          localStorage.removeItem("admin_user_id");
+          clearSessionTokens();
         }
       } finally {
         if (isMounted) {
@@ -134,8 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setUser(null);
       setUserId(null);
-      localStorage.removeItem("admin_user_id");
-      localStorage.removeItem("auth_token");
+      clearSessionTokens();
     }
   };
 

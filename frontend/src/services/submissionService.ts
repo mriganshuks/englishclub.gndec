@@ -1,3 +1,5 @@
+import { apiFetch } from '../lib/apiClient';
+
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export interface SubmissionData {
@@ -34,20 +36,18 @@ export interface Submission {
 export const submissionService = {
   createSubmission: async (data: SubmissionData) => {
     try {
-      const response = await fetch(`${BASE_URL}/submission`, {
+      const response = await apiFetch(`${BASE_URL}/submission`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
+        skipAuthRefresh: true,
       });
-      
+
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
-      
+
       return await response.json();
     } catch (error) {
       console.error('Failed to create submission:', error);
@@ -57,8 +57,8 @@ export const submissionService = {
 
   getApprovedSubmissions: async (): Promise<Submission[]> => {
     try {
-      const response = await fetch(`${BASE_URL}/submission/approved`, {
-        credentials: 'include',
+      const response = await apiFetch(`${BASE_URL}/submission/approved`, {
+        skipAuthRefresh: true,
       });
       if (!response.ok) {
         throw new Error(`Error: ${response.statusText}`);
@@ -72,9 +72,7 @@ export const submissionService = {
 
   getAllSubmissions: async (): Promise<Submission[]> => {
     try {
-      const response = await fetch(`${BASE_URL}/submission`, {
-        credentials: 'include',
-      });
+      const response = await apiFetch(`${BASE_URL}/submission`);
       if (!response.ok) {
         throw new Error(`Error: ${response.statusText}`);
       }
@@ -87,11 +85,11 @@ export const submissionService = {
 
   getSubmissionByToken: async (submissionId: string, editToken: string): Promise<Submission> => {
     try {
-      const response = await fetch(`${BASE_URL}/submission/${submissionId}/${editToken}`, {
-        credentials: 'include',
+      const response = await apiFetch(`${BASE_URL}/submission/${submissionId}/${editToken}`, {
+        skipAuthRefresh: true,
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -108,12 +106,9 @@ export const submissionService = {
     rejectionReason?: string
   ): Promise<any> => {
     try {
-      const response = await fetch(`${BASE_URL}/submission/${submissionId}/${userId}`, {
+      const response = await apiFetch(`${BASE_URL}/submission/${submissionId}/${userId}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           status,
           rejection_reason: rejectionReason || null,
@@ -121,7 +116,7 @@ export const submissionService = {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
 
@@ -138,17 +133,15 @@ export const submissionService = {
     data: SubmissionData
   ): Promise<any> => {
     try {
-      const response = await fetch(`${BASE_URL}/submission/${submissionId}/${editToken}`, {
+      const response = await apiFetch(`${BASE_URL}/submission/${submissionId}/${editToken}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
+        skipAuthRefresh: true,
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
 
@@ -161,13 +154,12 @@ export const submissionService = {
 
   deleteSubmission: async (submissionId: string): Promise<any> => {
     try {
-      const response = await fetch(`${BASE_URL}/submission/${submissionId}`, {
+      const response = await apiFetch(`${BASE_URL}/submission/${submissionId}`, {
         method: 'DELETE',
-        credentials: 'include',
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
 
@@ -180,18 +172,19 @@ export const submissionService = {
 
   validateEmail: async (email: string): Promise<{ valid: boolean; error?: string }> => {
     try {
-      const response = await fetch(`${BASE_URL}/submission/validate-email`, {
+      const response = await apiFetch(`${BASE_URL}/submission/validate-email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
+        skipAuthRefresh: true,
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         return { valid: false, error: errorData.error || 'Invalid email address' };
       }
       return await response.json();
-    } catch (error) {
+    } catch {
       return { valid: false, error: 'Could not verify email server' };
     }
-  }
+  },
 };

@@ -1,21 +1,12 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { apiFetch, getStoredRefreshToken } from '../lib/apiClient';
 
-const getAuthHeaders = (): Record<string, string> => {
-  const headers: Record<string, string> = {};
-  const token = localStorage.getItem('auth_token');
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  return headers;
-};
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export const userService = {
   getMe: async () => {
     try {
-      const response = await fetch(`${BASE_URL}/user/me`, {
+      const response = await apiFetch(`${BASE_URL}/user/me`, {
         method: 'GET',
-        headers: getAuthHeaders(),
-        credentials: 'include',
       });
       if (!response.ok) {
         throw new Error(`Error ${response.status}: ${response.statusText}`);
@@ -29,10 +20,8 @@ export const userService = {
 
   getUserById: async (userId: string) => {
     try {
-      const response = await fetch(`${BASE_URL}/user/${userId}`, {
+      const response = await apiFetch(`${BASE_URL}/user/${userId}`, {
         method: 'GET',
-        headers: getAuthHeaders(),
-        credentials: 'include',
       });
       if (!response.ok) {
         throw new Error(`Error ${response.status}: ${response.statusText}`);
@@ -43,13 +32,11 @@ export const userService = {
       throw error;
     }
   },
-  
+
   getUsers: async (adminId: string) => {
     try {
-      const response = await fetch(`${BASE_URL}/user/${adminId}/getUsers`, {
+      const response = await apiFetch(`${BASE_URL}/user/${adminId}/getUsers`, {
         method: 'GET',
-        headers: getAuthHeaders(),
-        credentials: 'include',
       });
       if (!response.ok) {
         throw new Error(`Error ${response.status}: ${response.statusText}`);
@@ -63,17 +50,13 @@ export const userService = {
 
   createUser: async (adminId: string, userData: any) => {
     try {
-      const response = await fetch(`${BASE_URL}/user/${adminId}/createUser`, {
+      const response = await apiFetch(`${BASE_URL}/user/${adminId}/createUser`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(userData),
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -85,17 +68,13 @@ export const userService = {
 
   updateUser: async (userId: string, userData: any) => {
     try {
-      const response = await fetch(`${BASE_URL}/user/${userId}/updateUser`, {
+      const response = await apiFetch(`${BASE_URL}/user/${userId}/updateUser`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(userData),
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -107,17 +86,13 @@ export const userService = {
 
   updatePassword: async (userId: string, passwordData: any) => {
     try {
-      const response = await fetch(`${BASE_URL}/user/${userId}/updatePassword`, {
+      const response = await apiFetch(`${BASE_URL}/user/${userId}/updatePassword`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(passwordData),
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -129,16 +104,14 @@ export const userService = {
 
   login: async (credentials: any) => {
     try {
-      const response = await fetch(`${BASE_URL}/user/login`, {
+      const response = await apiFetch(`${BASE_URL}/user/login`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(credentials),
+        skipAuthRefresh: true,
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -150,13 +123,15 @@ export const userService = {
 
   logout: async () => {
     try {
-      const response = await fetch(`${BASE_URL}/user/logout`, {
+      const refreshToken = getStoredRefreshToken();
+      const response = await apiFetch(`${BASE_URL}/user/logout`, {
         method: 'POST',
-        headers: getAuthHeaders(),
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+        skipAuthRefresh: true,
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -168,13 +143,11 @@ export const userService = {
 
   deleteUser: async (userId: string) => {
     try {
-      const response = await fetch(`${BASE_URL}/user/${userId}`, {
+      const response = await apiFetch(`${BASE_URL}/user/${userId}`, {
         method: 'DELETE',
-        headers: getAuthHeaders(),
-        credentials: 'include',
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -186,17 +159,13 @@ export const userService = {
 
   deleteMultipleUsers: async (adminId: string, userIds: (number | string)[]) => {
     try {
-      const response = await fetch(`${BASE_URL}/user/${adminId}/deleteMultipleUsers`, {
+      const response = await apiFetch(`${BASE_URL}/user/${adminId}/deleteMultipleUsers`, {
         method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders(),
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user_ids: userIds }),
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -204,5 +173,5 @@ export const userService = {
       console.error('Failed to delete multiple users:', error);
       throw error;
     }
-  }
+  },
 };

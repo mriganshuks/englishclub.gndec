@@ -7,6 +7,7 @@ import { submissionService, Submission } from "../../../services/submissionServi
 
 import { useAdminSearch } from "../../context/AdminSearchContext";
 import { AnimatedText } from "../../components/ui/animated-text";
+import { sanitizeHtml } from "../../../lib/sanitizeHtml";
 
 export function AdminSubmissions() {
   const { userId, hasPermission } = useAuth();
@@ -522,7 +523,7 @@ export function AdminSubmissions() {
 
                 <div
                   className="prose prose-purple dark:prose-invert max-w-none prose-headings:font-bold prose-headings:font-sans prose-p:leading-relaxed prose-p:text-gray-700 dark:prose-p:text-gray-300"
-                  dangerouslySetInnerHTML={{ __html: selectedSubmission.body }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedSubmission.body) }}
                 />
               </div>
 

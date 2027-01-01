@@ -1,121 +1,163 @@
 const supabase = require('../config/supabase');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const { logAuditEvent } = require('../utils/auditLogger');
-const { fetchRolePermissions } = require('../middleware/authMiddleware');
-const { SYSTEM_ROLES } = require('../utils/permissions');
+const {
+  fetchRolePermissions,
+  invalidateUserSessionCache,
+} = require('../middleware/authMiddleware');
+const {
+  validatePasswordInput,
+  validateUsernameInput,
+  isPositiveIntId,
+  isUuid,
+  sendSafeError,
+} = require('../utils/security');
+const {
+  signAccessToken,
+  signRefreshToken,
+  verifyAccessToken,
+  verifyRefreshToken,
+  revokeToken,
+  revokeAllUserTokens,
+  getCookieOptions,
+  ACCESS_TOKEN_COOKIE_MAX_AGE_MS,
+  REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
+} = require('../utils/tokenStore');
+const {
+  checkAccountLockout,
+  recordFailedLogin,
+  clearFailedLogins,
+} = require('../middleware/securityMiddleware');
+const { getClientIp, logSecurityEvent } = require('../utils/securityLogger');
+
+const USER_PUBLIC_COLUMNS = `
+  user_id,
+  member_id,
+  user_name,
+  user_role,
+  created_at,
+  updated_at,
+  members:members!users_member_id_fkey (
+    member_name,
+    member_email,
+    member_profile_picture_key,
+    member_postion,
+    member_club_department
+  )
+`;
+
+const sanitizeUserRecord = (u) => {
+  if (!u || typeof u !== 'object') return null;
+  const copy = { ...u };
+  delete copy.user_password;
+  return copy;
+};
 
 const userController = {
-  // GET /api/users/:user_id/getUsers
+  // GET /api/user/:user_id/getUsers
   getUsers: async (req, res) => {
     try {
       const { data, error } = await supabase
         .from('users')
-        .select(`
-          user_id,
-          member_id,
-          user_name,
-          user_role,
-          created_at,
-          updated_at,
-          members:members!users_member_id_fkey (
-            member_name,
-            member_email,
-            member_profile_picture_key,
-            member_postion,
-            member_club_department
-          )
-        `);
+        .select(USER_PUBLIC_COLUMNS);
 
       if (error) throw error;
       res.json(data);
     } catch (err) {
-      console.error('getUsers error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to fetch users');
     }
   },
 
-  // GET /api/users/:user_id (excluding password and id)
+  // GET /api/user/:user_id (excluding password)
   getUserById: async (req, res) => {
     try {
+      if (!isPositiveIntId(req.params.user_id)) {
+        return res.status(400).json({ error: 'Invalid user_id format' });
+      }
+
       const { data, error } = await supabase
         .from('users')
-        .select(`
-          user_id,
-          member_id,
-          user_name,
-          user_role,
-          created_at,
-          updated_at,
-          members:members!users_member_id_fkey (
-            member_name,
-            member_email,
-            member_profile_picture_key,
-            member_postion,
-            member_club_department
-          )
-        `)
+        .select(USER_PUBLIC_COLUMNS)
         .eq('user_id', req.params.user_id)
         .single();
 
-      if (error) return res.status(404).json({ error: 'User not found' });
+      if (error || !data) return res.status(404).json({ error: 'User not found' });
       res.json(data);
     } catch (err) {
-      console.error('getUserById error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to fetch user');
     }
   },
 
-  // POST /api/users/:user_id/createUser (requester user_id in path)
+  // POST /api/user/:user_id/createUser
   createUser: async (req, res) => {
     try {
       const { user_name, user_password, user_role, member_id } = req.body;
 
-      if (!user_name) {
-        return res.status(400).json({ error: 'User name is required' });
-      }
-      if (!user_password) {
-        return res.status(400).json({ error: 'User password is required' });
-      }
-      if (!member_id) {
-        return res.status(400).json({ error: 'Member ID is required' });
+      const usernameCheck = validateUsernameInput(user_name);
+      if (!usernameCheck.valid) {
+        return res.status(400).json({ error: usernameCheck.reason });
       }
 
-      if (!user_role || !user_role.trim()) {
+      const passwordCheck = validatePasswordInput(user_password, { requireMin: true });
+      if (!passwordCheck.valid) {
+        return res.status(400).json({ error: passwordCheck.reason });
+      }
+
+      if (!member_id || !isUuid(member_id)) {
+        return res.status(400).json({ error: 'Valid Member ID (UUID) is required' });
+      }
+
+      if (!user_role || typeof user_role !== 'string' || !user_role.trim()) {
         return res.status(400).json({ error: 'User role is required' });
       }
 
       const rawRole = user_role.trim().toUpperCase();
       const role = rawRole === 'MASTER' ? 'ADMIN' : rawRole;
 
-      // Hash the password
+      // Hash the password (input length already capped to 128 chars to prevent Long Password DoS)
       const hashedPassword = await bcrypt.hash(user_password, 10);
 
       const { data, error } = await supabase
         .from('users')
         .insert([
-          { 
-            user_name, 
-            user_password: hashedPassword, 
+          {
+            user_name: usernameCheck.value,
+            user_password: hashedPassword,
             user_role: role,
-            member_id: member_id || null
-          }
+            member_id,
+          },
         ])
-        .select();
+        .select('user_id, member_id, user_name, user_role, created_at, updated_at');
 
-      if (error) throw error;
-      res.status(201).json({ message: 'User created successfully', user: data[0] });
+      if (error) {
+        if (error.code === '23505') {
+          return res.status(409).json({ error: 'A user account already exists for this username or member' });
+        }
+        throw error;
+      }
+
+      const createdUser = sanitizeUserRecord(data[0]);
+      logSecurityEvent(
+        'USER_CREATED',
+        { createdUserId: createdUser?.user_id, role },
+        'INFO',
+        req
+      );
+
+      res.status(201).json({ message: 'User created successfully', user: createdUser });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to create user');
     }
   },
 
-  // PATCH /api/users/:user_id/updateUser
+  // PATCH /api/user/:user_id/updateUser
   updateUser: async (req, res) => {
     try {
       const { user_id } = req.params;
+      if (!isPositiveIntId(user_id)) {
+        return res.status(400).json({ error: 'Invalid user_id format' });
+      }
 
-      // Check if user exists first
       const { data: existingUser, error: existError } = await supabase
         .from('users')
         .select('user_id, member_id, user_name, user_role, created_at, updated_at')
@@ -126,68 +168,110 @@ const userController = {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      // Allow editing fields
-      const updateData = { ...req.body };
-      delete updateData.user_id;
+      // Explicit field allowlist (prevents mass assignment)
+      const updateData = {};
       const requesterRole = String(req.user?.user_role || '').toUpperCase();
-      if (requesterRole !== 'ADMIN') {
-        // Non-admin users can only update their own username, never escalate role or member link
-        delete updateData.user_role;
-        delete updateData.member_id;
-      } else if (updateData.user_role) {
-        const normalizedRole = String(updateData.user_role).trim().toUpperCase();
-        updateData.user_role = normalizedRole === 'MASTER' ? 'ADMIN' : normalizedRole;
+
+      if (req.body.user_name !== undefined) {
+        const usernameCheck = validateUsernameInput(req.body.user_name);
+        if (!usernameCheck.valid) {
+          return res.status(400).json({ error: usernameCheck.reason });
+        }
+        updateData.user_name = usernameCheck.value;
       }
-      // Note: we can allow updating password if needed, but usually it's a separate route
-      if (updateData.user_password) {
-          updateData.user_password = await bcrypt.hash(updateData.user_password, 10);
+
+      let roleChanged = false;
+      let passwordChanged = false;
+
+      if (requesterRole === 'ADMIN') {
+        if (req.body.user_role !== undefined) {
+          if (typeof req.body.user_role !== 'string' || !req.body.user_role.trim()) {
+            return res.status(400).json({ error: 'Valid user_role is required' });
+          }
+          const normalizedRole = req.body.user_role.trim().toUpperCase();
+          const finalRole = normalizedRole === 'MASTER' ? 'ADMIN' : normalizedRole;
+          updateData.user_role = finalRole;
+          roleChanged = finalRole !== String(existingUser.user_role || '').toUpperCase();
+        }
+
+        if (req.body.member_id !== undefined && req.body.member_id !== null) {
+          if (!isUuid(req.body.member_id)) {
+            return res.status(400).json({ error: 'Invalid member_id format' });
+          }
+          updateData.member_id = req.body.member_id;
+        }
+      }
+
+      if (req.body.user_password !== undefined && req.body.user_password !== '') {
+        const passwordCheck = validatePasswordInput(req.body.user_password, { requireMin: true });
+        if (!passwordCheck.valid) {
+          return res.status(400).json({ error: passwordCheck.reason });
+        }
+        updateData.user_password = await bcrypt.hash(req.body.user_password, 10);
+        passwordChanged = true;
       }
 
       if (Object.keys(updateData).length === 0) {
         return res.json({ message: 'No changes provided', user: existingUser });
       }
 
-      // updated_at is handled by DB trigger
+      updateData.updated_at = new Date().toISOString();
 
       const { data, error } = await supabase
         .from('users')
         .update(updateData)
         .eq('user_id', user_id)
-        .select();
+        .select('user_id, member_id, user_name, user_role, created_at, updated_at');
 
       if (error) throw error;
 
-      const sanitizeUser = (u) => {
-        if (!u) return null;
-        const copy = { ...u };
-        delete copy.user_password;
-        return copy;
-      };
+      const updatedUser = sanitizeUserRecord(data[0]);
+
+      // Invalidate cached session metadata; revoke existing tokens on role or password change
+      invalidateUserSessionCache(user_id);
+      if (roleChanged || passwordChanged) {
+        revokeAllUserTokens(user_id);
+        logSecurityEvent(
+          roleChanged ? 'ROLE_OR_PERMISSION_CHANGED' : 'USER_PASSWORD_CHANGED',
+          { targetUserId: user_id, oldRole: existingUser.user_role, newRole: updatedUser?.user_role },
+          'HIGH',
+          req
+        );
+      }
 
       logAuditEvent({
         serviceName: 'user_service',
         tableName: 'users',
         tablePrimaryKeyId: user_id,
         eventName: 'USER_UPDATED',
-        performedBy: req.user?.user_id || req.params.user_id,
-        oldValue: sanitizeUser(existingUser),
-        newValue: sanitizeUser(data[0])
+        performedBy: req.user?.user_id,
+        oldValue: sanitizeUserRecord(existingUser),
+        newValue: updatedUser,
       });
 
-      res.json({ message: 'User details updated successfully', user: data[0] });
+      res.json({ message: 'User details updated successfully', user: updatedUser });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to update user details');
     }
   },
 
-  // GET /api/user/:member_id/getUserByMemberId
+  // GET /api/user/:member_id/getUserByMemberId (ADMIN only)
   getUserByMemberId: async (req, res) => {
     try {
       const { member_id } = req.params;
+      if (!isUuid(member_id)) {
+        return res.status(400).json({ error: 'Invalid member_id format' });
+      }
+
       const { data, error } = await supabase
         .from('users')
         .select(`
-          *,
+          user_id,
+          member_id,
+          user_name,
+          user_role,
+          created_at,
+          updated_at,
           members:members!users_member_id_fkey (*)
         `)
         .eq('member_id', member_id)
@@ -197,26 +281,32 @@ const userController = {
         return res.status(404).json({ error: 'User/Member not found' });
       }
 
-      // Remove password from response
-      delete data.user_password;
-
-      res.json(data);
+      res.json(sanitizeUserRecord(data));
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch user by member ID');
     }
   },
 
-  // PATCH /api/users/:user_id/updatePassword
+  // PATCH /api/user/:user_id/updatePassword
   updatePassword: async (req, res) => {
     try {
       const { user_id } = req.params;
-      const { oldPassword, newPassword } = req.body;
-
-      if (!oldPassword || !newPassword) {
-        return res.status(400).json({ error: 'Current and new passwords are required' });
+      if (!isPositiveIntId(user_id)) {
+        return res.status(400).json({ error: 'Invalid user_id format' });
       }
 
-      // Fetch user's current hashed password
+      const { oldPassword, newPassword } = req.body;
+
+      const oldCheck = validatePasswordInput(oldPassword);
+      if (!oldCheck.valid) {
+        return res.status(400).json({ error: oldCheck.reason });
+      }
+
+      const newCheck = validatePasswordInput(newPassword, { requireMin: true });
+      if (!newCheck.valid) {
+        return res.status(400).json({ error: newCheck.reason });
+      }
+
       const { data: user, error: fetchError } = await supabase
         .from('users')
         .select('user_password')
@@ -227,27 +317,32 @@ const userController = {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      // Compare old password with hashed password
       const isMatch = await bcrypt.compare(oldPassword, user.user_password);
       if (!isMatch) {
+        logSecurityEvent('PASSWORD_CHANGE_FAILED', { targetUserId: user_id }, 'WARN', req);
         return res.status(400).json({ error: 'Incorrect current password' });
       }
 
-      // Hash new password
       const hashedNewPassword = await bcrypt.hash(newPassword, 10);
 
-      // Update password in database
       const { error: updateError } = await supabase
         .from('users')
-        .update({ user_password: hashedNewPassword })
+        .update({
+          user_password: hashedNewPassword,
+          updated_at: new Date().toISOString(),
+        })
         .eq('user_id', user_id);
 
       if (updateError) throw updateError;
 
+      // Revoke prior tokens so stolen sessions cannot survive a password change
+      invalidateUserSessionCache(user_id);
+      revokeAllUserTokens(user_id);
+      logSecurityEvent('USER_PASSWORD_CHANGED', { targetUserId: user_id }, 'HIGH', req);
+
       res.json({ message: 'Password updated successfully' });
     } catch (err) {
-      console.error('updatePassword error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to update password');
     }
   },
 
@@ -256,11 +351,32 @@ const userController = {
     try {
       const { username, password } = req.body;
 
-      if (!username || !password) {
+      // Strict input type & max-length checks BEFORE DB lookup or bcrypt (Long Password DoS & injection defense)
+      const usernameCheck = validateUsernameInput(username);
+      if (!usernameCheck.valid) {
         return res.status(400).json({ error: 'Username and password are required' });
       }
 
-      // Fetch user from database
+      const passwordCheck = validatePasswordInput(password);
+      if (!passwordCheck.valid) {
+        return res.status(400).json({ error: passwordCheck.reason });
+      }
+
+      const clientIp = getClientIp(req);
+      const lockout = checkAccountLockout(usernameCheck.value, clientIp);
+      if (lockout.locked) {
+        res.setHeader('Retry-After', String(lockout.retryAfterSeconds));
+        logSecurityEvent(
+          'LOGIN_LOCKED',
+          { username: usernameCheck.value, retryAfterSeconds: lockout.retryAfterSeconds },
+          'HIGH',
+          req
+        );
+        return res.status(429).json({
+          error: `Too many failed login attempts. Please try again in ${Math.ceil(lockout.retryAfterSeconds / 60)} minute(s).`,
+        });
+      }
+
       const { data: user, error } = await supabase
         .from('users')
         .select(`
@@ -277,61 +393,160 @@ const userController = {
             member_club_department
           )
         `)
-        .eq('user_name', username)
+        .eq('user_name', usernameCheck.value)
         .single();
 
       if (error || !user) {
+        const failInfo = recordFailedLogin(usernameCheck.value, clientIp);
+        logSecurityEvent(
+          failInfo.justLocked ? 'LOGIN_LOCKED' : 'LOGIN_FAILED',
+          { username: usernameCheck.value, attempts: failInfo.attempts, reason: 'user_not_found' },
+          failInfo.justLocked ? 'HIGH' : 'WARN',
+          req
+        );
         return res.status(401).json({ error: 'Invalid username or password' });
       }
 
-      // Compare password
       const isMatch = await bcrypt.compare(password, user.user_password);
       if (!isMatch) {
+        const failInfo = recordFailedLogin(usernameCheck.value, clientIp);
+        logSecurityEvent(
+          failInfo.justLocked ? 'LOGIN_LOCKED' : 'LOGIN_FAILED',
+          { username: usernameCheck.value, attempts: failInfo.attempts, reason: 'wrong_password' },
+          failInfo.justLocked ? 'HIGH' : 'WARN',
+          req
+        );
         return res.status(401).json({ error: 'Invalid username or password' });
       }
 
-      // Fetch role permissions
+      clearFailedLogins(usernameCheck.value, clientIp);
+
       const permissions = await fetchRolePermissions(user.user_role);
       user.permissions = permissions;
 
-      // Generate JWT token
-      if (!process.env.JWT_SECRET) {
-        throw new Error('JWT_SECRET environment variable is not defined');
-      }
+      // Issue short-lived access token (15m) + rotating refresh token (7d)
+      const { token: accessToken } = signAccessToken(user, permissions);
+      const { token: refreshToken } = signRefreshToken(user);
 
-      const token = jwt.sign(
-        { user_id: user.user_id, user_name: user.user_name, user_role: user.user_role, permissions },
-        process.env.JWT_SECRET,
-        { expiresIn: '1d' }
+      res.cookie('token', accessToken, getCookieOptions(ACCESS_TOKEN_COOKIE_MAX_AGE_MS));
+      res.cookie('refresh_token', refreshToken, getCookieOptions(REFRESH_TOKEN_COOKIE_MAX_AGE_MS));
+
+      const safeUser = sanitizeUserRecord(user);
+      logSecurityEvent(
+        'LOGIN_SUCCESS',
+        { userId: safeUser.user_id, role: safeUser.user_role },
+        'INFO',
+        req
       );
 
-      const isProduction = process.env.NODE_ENV === 'production';
-
-      // Set HTTP-Only Cookie
-      res.cookie('token', token, {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? 'none' : 'lax',
-        maxAge: 24 * 60 * 60 * 1000 // 1 day
+      res.json({
+        message: 'Login successful',
+        user: safeUser,
+        token: accessToken,
+        refreshToken,
       });
-
-      // Return user data (excluding password) and token
-      delete user.user_password;
-      res.json({ message: 'Login successful', user, token });
     } catch (err) {
-      console.error('Login error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Login failed');
+    }
+  },
+
+  // POST /api/user/refresh
+  // Validates refresh token, revokes the used refresh token (rotation), and issues a fresh pair
+  refreshSession: async (req, res) => {
+    try {
+      const incomingRefresh =
+        (req.cookies && req.cookies.refresh_token) ||
+        (typeof req.body?.refreshToken === 'string' ? req.body.refreshToken.trim() : null);
+
+      if (!incomingRefresh) {
+        return res.status(401).json({ error: 'Refresh token missing' });
+      }
+
+      let decoded;
+      try {
+        decoded = verifyRefreshToken(incomingRefresh);
+      } catch (err) {
+        logSecurityEvent('REFRESH_TOKEN_INVALID', { reason: err.message }, 'WARN', req);
+        return res.status(401).json({ error: 'Invalid or expired refresh token' });
+      }
+
+      // Immediately revoke the consumed refresh token (one-time rotation prevents replay)
+      revokeToken(decoded.jti, decoded.exp);
+
+      const { data: user, error } = await supabase
+        .from('users')
+        .select(USER_PUBLIC_COLUMNS)
+        .eq('user_id', decoded.user_id)
+        .single();
+
+      if (error || !user) {
+        return res.status(401).json({ error: 'Account no longer exists' });
+      }
+
+      // Reject refresh if account password/role was updated after refresh token was issued
+      if (decoded.iat && user.updated_at) {
+        const updatedAtMs = new Date(user.updated_at).getTime();
+        if (updatedAtMs - decoded.iat * 1000 > 2000) {
+          logSecurityEvent('TOKEN_REVOKED', { reason: 'Account updated after refresh token issued', userId: user.user_id }, 'WARN', req);
+          return res.status(401).json({ error: 'Session invalidated after account update. Please sign in again.' });
+        }
+      }
+
+      const permissions = await fetchRolePermissions(user.user_role);
+      user.permissions = permissions;
+
+      const { token: accessToken } = signAccessToken(user, permissions);
+      const { token: newRefreshToken } = signRefreshToken(user);
+
+      res.cookie('token', accessToken, getCookieOptions(ACCESS_TOKEN_COOKIE_MAX_AGE_MS));
+      res.cookie('refresh_token', newRefreshToken, getCookieOptions(REFRESH_TOKEN_COOKIE_MAX_AGE_MS));
+
+      res.json({
+        message: 'Session refreshed',
+        user,
+        token: accessToken,
+        refreshToken: newRefreshToken,
+      });
+    } catch (err) {
+      return sendSafeError(res, err, 'Failed to refresh session');
     }
   },
 
   // POST /api/user/logout
   logout: async (req, res) => {
-    const isProduction = process.env.NODE_ENV === 'production';
-    res.clearCookie('token', {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax'
-    });
+    try {
+      // Revoke access token if present
+      let accessToken = req.cookies?.token;
+      if (!accessToken && req.headers.authorization?.startsWith('Bearer ')) {
+        accessToken = req.headers.authorization.substring(7).trim();
+      }
+      if (accessToken) {
+        try {
+          const decoded = verifyAccessToken(accessToken);
+          revokeToken(decoded.jti, decoded.exp);
+        } catch {
+          // Ignore expired/invalid token on logout
+        }
+      }
+
+      // Revoke refresh token if present
+      const refreshToken =
+        req.cookies?.refresh_token ||
+        (typeof req.body?.refreshToken === 'string' ? req.body.refreshToken.trim() : null);
+      if (refreshToken) {
+        try {
+          const decodedRefresh = verifyRefreshToken(refreshToken);
+          revokeToken(decodedRefresh.jti, decodedRefresh.exp);
+        } catch {
+          // Ignore expired/invalid token on logout
+        }
+      }
+    } catch {
+      // Always clear cookies even if revocation check threw
+    }
+
+    res.clearCookie('token', getCookieOptions());
+    res.clearCookie('refresh_token', getCookieOptions());
     res.json({ message: 'Logged out successfully' });
   },
 
@@ -341,21 +556,7 @@ const userController = {
       const userId = req.user.user_id;
       const { data: user, error } = await supabase
         .from('users')
-        .select(`
-          user_id,
-          member_id,
-          user_name,
-          user_role,
-          created_at,
-          updated_at,
-          members:members!users_member_id_fkey (
-            member_name,
-            member_email,
-            member_profile_picture_key,
-            member_postion,
-            member_club_department
-          )
-        `)
+        .select(USER_PUBLIC_COLUMNS)
         .eq('user_id', userId)
         .single();
 
@@ -368,8 +569,7 @@ const userController = {
 
       res.json({ user });
     } catch (err) {
-      console.error('getMe error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to fetch current session');
     }
   },
 
@@ -377,6 +577,10 @@ const userController = {
   deleteUser: async (req, res) => {
     try {
       const { user_id } = req.params;
+      if (!isPositiveIntId(user_id)) {
+        return res.status(400).json({ error: 'Invalid user_id format' });
+      }
+
       const performerId = req.user?.user_id;
 
       const { data: existingUser } = await supabase
@@ -389,7 +593,6 @@ const userController = {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      // 1. Find fallback admin user ID to reassign events / candidates to if needed
       let fallbackUserId = performerId && String(performerId) !== String(user_id) ? performerId : null;
 
       if (!fallbackUserId) {
@@ -405,56 +608,56 @@ const userController = {
         }
       }
 
-      // 2. Reassign or set null for created events to satisfy foreign key constraint
+      // Prevent locking out the system by deleting the final ADMIN account
+      if (String(existingUser.user_role || '').toUpperCase() === 'ADMIN' && !fallbackUserId) {
+        return res.status(400).json({ error: 'Cannot delete the last remaining ADMIN account' });
+      }
+
       try {
         await supabase
           .from('events')
           .update({ created_by: fallbackUserId || null })
           .eq('created_by', user_id);
       } catch (eventsErr) {
-        console.warn('Non-fatal: failed to update events created_by:', eventsErr);
+        console.warn('Non-fatal: failed to update events created_by:', eventsErr.message);
       }
 
-      // 3. Update candidates status_updated_by
       try {
         await supabase
           .from('candidates')
           .update({ status_updated_by: fallbackUserId || null })
           .eq('status_updated_by', user_id);
       } catch (candErr) {
-        console.warn('Non-fatal: failed to update candidates status_updated_by:', candErr);
+        console.warn('Non-fatal: failed to update candidates status_updated_by:', candErr.message);
       }
 
-      // 4. Delete the user
       const { data, error } = await supabase
         .from('users')
         .delete()
         .eq('user_id', user_id)
-        .select();
+        .select('user_id');
 
       if (error) throw error;
       if (!data || data.length === 0) {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      if (existingUser) {
-        delete existingUser.user_password;
-      }
+      invalidateUserSessionCache(user_id);
+      revokeAllUserTokens(user_id);
 
       logAuditEvent({
         serviceName: 'user_service',
         tableName: 'users',
         tablePrimaryKeyId: user_id,
         eventName: 'USER_DELETED',
-        performedBy: performerId || user_id,
-        oldValue: existingUser,
-        newValue: null
+        performedBy: performerId,
+        oldValue: sanitizeUserRecord(existingUser),
+        newValue: null,
       });
 
       res.json({ message: 'User deleted successfully' });
     } catch (err) {
-      console.error('deleteUser error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to delete user');
     }
   },
 
@@ -468,30 +671,38 @@ const userController = {
         user_ids = req.body.ids;
       }
 
-      if (!user_ids || !Array.isArray(user_ids) || user_ids.length === 0) {
-        return res.status(400).json({ error: 'user_ids array is required' });
+      if (!user_ids || !Array.isArray(user_ids) || user_ids.length === 0 || user_ids.length > 100) {
+        return res.status(400).json({ error: 'user_ids array (1-100 items) is required' });
+      }
+
+      // Strictly validate every ID is a positive integer to prevent PostgREST filter injection
+      const cleanIds = [];
+      for (const rawId of user_ids) {
+        if (!isPositiveIntId(rawId)) {
+          return res.status(400).json({ error: 'All user_ids must be valid numeric IDs' });
+        }
+        cleanIds.push(Number(rawId));
       }
 
       const performerId = req.user?.user_id;
 
-      // Fetch existing users for audit log
       const { data: existingUsers } = await supabase
         .from('users')
         .select('*')
-        .in('user_id', user_ids);
+        .in('user_id', cleanIds);
 
       if (!existingUsers || existingUsers.length === 0) {
         return res.status(404).json({ error: 'No matching user accounts found' });
       }
 
-      // 1. Find fallback admin user ID
-      let fallbackUserId = performerId && !user_ids.map(String).includes(String(performerId)) ? performerId : null;
+      let fallbackUserId =
+        performerId && !cleanIds.map(String).includes(String(performerId)) ? performerId : null;
 
       if (!fallbackUserId) {
         const { data: fallbackUsers } = await supabase
           .from('users')
           .select('user_id')
-          .not('user_id', 'in', `(${user_ids.join(',')})`)
+          .not('user_id', 'in', `(${cleanIds.join(',')})`)
           .eq('user_role', 'ADMIN')
           .limit(1);
 
@@ -500,59 +711,59 @@ const userController = {
         }
       }
 
-      // 2. Reassign created events
+      const deletingAdmin = existingUsers.some((u) => String(u.user_role || '').toUpperCase() === 'ADMIN');
+      if (deletingAdmin && !fallbackUserId) {
+        return res.status(400).json({ error: 'Cannot delete all remaining ADMIN accounts' });
+      }
+
       try {
         await supabase
           .from('events')
           .update({ created_by: fallbackUserId || null })
-          .in('created_by', user_ids);
+          .in('created_by', cleanIds);
       } catch (eventsErr) {
-        console.warn('Non-fatal: failed to update events created_by:', eventsErr);
+        console.warn('Non-fatal: failed to update events created_by:', eventsErr.message);
       }
 
-      // 3. Update candidates status_updated_by
       try {
         await supabase
           .from('candidates')
           .update({ status_updated_by: fallbackUserId || null })
-          .in('status_updated_by', user_ids);
+          .in('status_updated_by', cleanIds);
       } catch (candErr) {
-        console.warn('Non-fatal: failed to update candidates status_updated_by:', candErr);
+        console.warn('Non-fatal: failed to update candidates status_updated_by:', candErr.message);
       }
 
-      // 4. Delete the users
       const { data, error } = await supabase
         .from('users')
         .delete()
-        .in('user_id', user_ids)
-        .select();
+        .in('user_id', cleanIds)
+        .select('user_id');
 
       if (error) throw error;
 
-      if (existingUsers && Array.isArray(existingUsers)) {
-        for (const u of existingUsers) {
-          delete u.user_password;
-          logAuditEvent({
-            serviceName: 'user_service',
-            tableName: 'users',
-            tablePrimaryKeyId: u.user_id,
-            eventName: 'USER_DELETED',
-            performedBy: performerId || req.params.user_id || 'system',
-            oldValue: u,
-            newValue: null
-          });
-        }
+      for (const u of existingUsers) {
+        invalidateUserSessionCache(u.user_id);
+        revokeAllUserTokens(u.user_id);
+        logAuditEvent({
+          serviceName: 'user_service',
+          tableName: 'users',
+          tablePrimaryKeyId: u.user_id,
+          eventName: 'USER_DELETED',
+          performedBy: performerId,
+          oldValue: sanitizeUserRecord(u),
+          newValue: null,
+        });
       }
 
       res.json({
         message: `${data ? data.length : 0} user account(s) deleted successfully`,
-        deletedCount: data ? data.length : 0
+        deletedCount: data ? data.length : 0,
       });
     } catch (err) {
-      console.error('deleteMultipleUsers error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to delete user accounts');
     }
-  }
+  },
 };
 
 module.exports = userController;

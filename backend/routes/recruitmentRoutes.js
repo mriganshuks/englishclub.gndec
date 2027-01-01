@@ -2,12 +2,19 @@ const express = require('express');
 const router = express.Router();
 const recruitmentController = require('../controllers/recruitmentController');
 const { verifyToken, requirePermission, optionalVerifyToken } = require('../middleware/authMiddleware');
+const { publicWriteLimiter } = require('../middleware/securityMiddleware');
 
-// POST /api/recruitment/createCandidate (Public candidate application)
-router.post('/createCandidate', recruitmentController.createCandidate);
+// POST /api/recruitment/createCandidate (Public candidate application, rate limited)
+router.post('/createCandidate', publicWriteLimiter, recruitmentController.createCandidate);
 
 // GET /api/recruitment/results (Public or Admin preview when results are disabled)
 router.get('/results', optionalVerifyToken, recruitmentController.getPublicResults);
+
+// GET /api/recruitment/questions (Public active questions)
+router.get('/questions', recruitmentController.getPublicQuestions);
+
+// POST /api/recruitment/interview-feedback (Public candidate submission, rate limited)
+router.post('/interview-feedback', publicWriteLimiter, recruitmentController.createInterviewFeedback);
 
 // GET /api/recruitment/:user_id/getAllCandidates (Admin protected)
 router.get('/:user_id/getAllCandidates', verifyToken, requirePermission('READ_RECRUITMENTS'), recruitmentController.getAllCandidates);
@@ -30,9 +37,6 @@ router.delete('/:user_id/deleteMultipleCandidates', verifyToken, requirePermissi
 // DELETE /api/recruitment/:user_id/archiveAllData (Admin protected)
 router.delete('/:user_id/archiveAllData', verifyToken, requirePermission('DELETE_RECRUITMENTS'), recruitmentController.archiveAllData);
 
-// GET /api/recruitment/questions (Public active questions)
-router.get('/questions', recruitmentController.getPublicQuestions);
-
 // GET /api/recruitment/:user_id/adminQuestions (Admin protected all questions)
 router.get('/:user_id/adminQuestions', verifyToken, requirePermission('READ_RECRUITMENTS'), recruitmentController.getAdminQuestions);
 
@@ -44,10 +48,6 @@ router.patch('/:user_id/:question_id/updateQuestion', verifyToken, requirePermis
 
 // DELETE /api/recruitment/:user_id/:question_id/deleteQuestion (Admin protected)
 router.delete('/:user_id/:question_id/deleteQuestion', verifyToken, requirePermission('DELETE_RECRUITMENTS'), recruitmentController.deleteQuestion);
-
-// --- Interview Feedback Form Endpoints ---
-// POST /api/recruitment/interview-feedback (Public candidate submission)
-router.post('/interview-feedback', recruitmentController.createInterviewFeedback);
 
 // GET /api/recruitment/:user_id/interview-feedback (Admin protected)
 router.get('/:user_id/interview-feedback', verifyToken, requirePermission('READ_RECRUITMENTS'), recruitmentController.getAllInterviewFeedback);

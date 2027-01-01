@@ -1,10 +1,12 @@
+import { apiFetch } from '../lib/apiClient';
+
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export const eventService = {
   getAllEvents: async () => {
     try {
-      const response = await fetch(`${BASE_URL}/events/getAllEvents`, {
-        credentials: 'include',
+      const response = await apiFetch(`${BASE_URL}/events/getAllEvents`, {
+        skipAuthRefresh: true,
       });
       if (!response.ok) {
         throw new Error(`Error: ${response.statusText}`);
@@ -18,16 +20,13 @@ export const eventService = {
 
   createEvent: async (eventData: any) => {
     try {
-      const response = await fetch(`${BASE_URL}/events/createEvent`, {
+      const response = await apiFetch(`${BASE_URL}/events/createEvent`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventData),
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -39,16 +38,13 @@ export const eventService = {
 
   updateEvent: async (eventId: number, eventData: any) => {
     try {
-      const response = await fetch(`${BASE_URL}/events/${eventId}/updateEvent`, {
+      const response = await apiFetch(`${BASE_URL}/events/${eventId}/updateEvent`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventData),
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -64,12 +60,11 @@ export const eventService = {
 
   deleteEvent: async (eventId: number) => {
     try {
-      const response = await fetch(`${BASE_URL}/events/${eventId}`, {
+      const response = await apiFetch(`${BASE_URL}/events/${eventId}`, {
         method: 'DELETE',
-        credentials: 'include',
       });
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
       return await response.json();
@@ -77,5 +72,5 @@ export const eventService = {
       console.error('Failed to delete event:', error);
       throw error;
     }
-  }
+  },
 };

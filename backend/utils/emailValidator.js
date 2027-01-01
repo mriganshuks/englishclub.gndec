@@ -1,5 +1,9 @@
 const dns = require('dns').promises;
 
+const MAX_EMAIL_LENGTH = 254;
+const MAX_LOCAL_LENGTH = 64;
+const MAX_DOMAIN_LENGTH = 253;
+
 // List of disposable, temporary, and common fake email domains to block
 const DISPOSABLE_DOMAINS = new Set([
   'tempmail.com', '10minutemail.com', 'mailinator.com', 'trashmail.com',
@@ -10,16 +14,25 @@ const DISPOSABLE_DOMAINS = new Set([
   'kjbkub.com', 'testtest.com', 'fake.com', 'sample.com'
 ]);
 
-// Common gibberish / keyboard smash patterns for email usernames
-const GIBBERISH_PATTERNS = [
-  /^[a-z]\1{3,}/i, // Single letter repeated 4+ times (e.g. aaaa, zzzz)
-  /^(asdf|qwerty|zxcvbn|1234|0000|test|fake|junk|dummy|jkbk)/i, // Keyboard smash prefixes
-  /(asdf|qwerty|zxcvbn|jkbk){2,}/i, // Repeated smash patterns (e.g. jkbkjb, asdfasdf)
-];
+// Linear-time (ReDoS-safe) validation patterns evaluated only after strict length bounds
+const LOCAL_PART_REGEX = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?$/i;
+const DOMAIN_LABEL_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+const TLD_REGEX = /^[a-z]{2,24}$/i;
+
+const GIBBERISH_PREFIXES = ['asdf', 'qwerty', 'zxcvbn', '1234', '0000', 'test', 'fake', 'junk', 'dummy', 'jkbk'];
+
+function isGibberishUsername(username) {
+  if (/^([a-z])\1{3,}/i.test(username)) return true;
+  for (const prefix of GIBBERISH_PREFIXES) {
+    if (username.startsWith(prefix)) return true;
+  }
+  if (/(?:asdf|qwerty|zxcvbn|jkbk){2}/i.test(username)) return true;
+  return false;
+}
 
 /**
- * Validates whether an email address format is valid, not from a disposable domain or gibberish username,
- * and has valid DNS MX records (real mail servers configured).
+ * Validates email format using ReDoS-safe linear checks (length-bounded first),
+ * blocks disposable domains and gibberish usernames, and checks DNS MX records.
  */
 const validateLegitEmail = async (email) => {
   if (!email || typeof email !== 'string') {
@@ -28,35 +41,49 @@ const validateLegitEmail = async (email) => {
 
   const emailLower = email.trim().toLowerCase();
 
-  // Basic structure check
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  if (!emailRegex.test(emailLower)) {
+  // Enforce RFC 5321 max length BEFORE any parsing or regex evaluation (prevents ReDoS)
+  if (emailLower.length === 0 || emailLower.length > MAX_EMAIL_LENGTH) {
+    return { valid: false, reason: `Email address must be under ${MAX_EMAIL_LENGTH} characters` };
+  }
+
+  const atIndex = emailLower.indexOf('@');
+  if (atIndex <= 0 || atIndex !== emailLower.lastIndexOf('@')) {
     return { valid: false, reason: 'Please enter a valid email address format (e.g. name@example.com)' };
   }
 
-  const [username, domain] = emailLower.split('@');
+  const username = emailLower.slice(0, atIndex);
+  const domain = emailLower.slice(atIndex + 1);
 
-  // Username length check
-  if (username.length < 3) {
-    return { valid: false, reason: 'Email username must be at least 3 characters long' };
+  if (username.length < 3 || username.length > MAX_LOCAL_LENGTH || domain.length > MAX_DOMAIN_LENGTH) {
+    return { valid: false, reason: 'Please enter a valid email address format (e.g. name@example.com)' };
   }
 
-  // Check gibberish / keyboard smash patterns in username
-  for (const pattern of GIBBERISH_PATTERNS) {
-    if (pattern.test(username)) {
-      return { valid: false, reason: 'Please enter a legitimate email address instead of test or gibberish characters' };
-    }
+  if (username.includes('..') || !LOCAL_PART_REGEX.test(username)) {
+    return { valid: false, reason: 'Please enter a valid email address format (e.g. name@example.com)' };
   }
 
-  // 1. Check against disposable & fake email domain list
+  const domainLabels = domain.split('.');
+  if (domainLabels.length < 2) {
+    return { valid: false, reason: 'Please enter a valid email address format (e.g. name@example.com)' };
+  }
+
+  const tld = domainLabels[domainLabels.length - 1];
+  if (!TLD_REGEX.test(tld) || !domainLabels.every((label) => DOMAIN_LABEL_REGEX.test(label))) {
+    return { valid: false, reason: 'Please enter a valid email address format (e.g. name@example.com)' };
+  }
+
+  if (isGibberishUsername(username)) {
+    return { valid: false, reason: 'Please enter a legitimate email address instead of test or gibberish characters' };
+  }
+
   if (DISPOSABLE_DOMAINS.has(domain)) {
     return { valid: false, reason: `Temporary, fake, or disposable email domains (@${domain}) are not permitted` };
   }
 
-  // 2. Perform DNS MX lookup with a 3.5s timeout to ensure domain has real mail receiving servers
+  // Perform DNS MX lookup with a 3.5s timeout to ensure domain has real mail receiving servers
   try {
     const mxLookup = dns.resolveMx(domain);
-    const timeout = new Promise((_, reject) => 
+    const timeout = new Promise((_, reject) =>
       setTimeout(() => reject(new Error('TIMEOUT')), 3500)
     );
 
@@ -69,7 +96,6 @@ const validateLegitEmail = async (email) => {
     if (err.message === 'TIMEOUT') {
       return { valid: false, reason: `Email domain @${domain} took too long to respond or is unroutable` };
     }
-    // If DNS query fails (domain doesn't exist, e.g. ENOTFOUND for kjbkub.com)
     return { valid: false, reason: `Domain @${domain} does not exist or cannot receive emails` };
   }
 };

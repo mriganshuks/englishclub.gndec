@@ -1,3 +1,5 @@
+import { apiFetch } from "../lib/apiClient";
+
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const API_BASE_URL = `${BASE_URL}/recruitment`;
 
@@ -22,13 +24,11 @@ const parseErrorResponse = async (response: Response, defaultPrefix: string): Pr
 
 export const recruitmentServices = {
   createCandidate: async (candidateData: any) => {
-    const response = await fetch(`${API_BASE_URL}/createCandidate`, {
+    const response = await apiFetch(`${API_BASE_URL}/createCandidate`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(candidateData),
+      skipAuthRefresh: true,
     });
 
     if (!response.ok) {
@@ -40,9 +40,7 @@ export const recruitmentServices = {
   },
 
   getAllCandidates: async (userId: string) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/getAllCandidates`, {
-      credentials: "include",
-    });
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/getAllCandidates`);
     if (!response.ok) {
       const errorMessage = await parseErrorResponse(response, "Failed to fetch candidates");
       throw new Error(errorMessage);
@@ -51,9 +49,7 @@ export const recruitmentServices = {
   },
 
   getCandidateById: async (userId: string, candidateId: string) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/${candidateId}/getCandidateById`, {
-      credentials: "include",
-    });
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/${candidateId}/getCandidateById`);
     if (!response.ok) {
       const errorMessage = await parseErrorResponse(response, "Failed to fetch candidate details");
       throw new Error(errorMessage);
@@ -62,12 +58,9 @@ export const recruitmentServices = {
   },
 
   updateCandidateById: async (candidateId: string, candidateData: any) => {
-    const response = await fetch(`${API_BASE_URL}/${candidateId}/updateCandidateById`, {
+    const response = await apiFetch(`${API_BASE_URL}/${candidateId}/updateCandidateById`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(candidateData),
     });
 
@@ -80,12 +73,9 @@ export const recruitmentServices = {
   },
 
   updateCandidateStatusById: async (userId: string, candidateId: string, statusData: any) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/${candidateId}/updateCandidateStatusById`, {
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/${candidateId}/updateCandidateStatusById`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(statusData),
     });
 
@@ -98,9 +88,8 @@ export const recruitmentServices = {
   },
 
   deleteCandidateById: async (userId: string, candidateId: string) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/${candidateId}/deleteCandidateById`, {
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/${candidateId}/deleteCandidateById`, {
       method: "DELETE",
-      credentials: "include",
     });
     if (!response.ok) {
       const errorMessage = await parseErrorResponse(response, "Failed to delete candidate");
@@ -110,12 +99,9 @@ export const recruitmentServices = {
   },
 
   deleteMultipleCandidates: async (userId: string, candidateIds: string[]) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/deleteMultipleCandidates`, {
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/deleteMultipleCandidates`, {
       method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ candidate_ids: candidateIds }),
     });
     if (!response.ok) {
@@ -126,12 +112,9 @@ export const recruitmentServices = {
   },
 
   archiveAllData: async (userId: string, recruitmentDate: string) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/archiveAllData`, {
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/archiveAllData`, {
       method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ recruitment_date: recruitmentDate }),
     });
     if (!response.ok) {
@@ -142,7 +125,9 @@ export const recruitmentServices = {
   },
 
   getPublicQuestions: async () => {
-    const response = await fetch(`${API_BASE_URL}/questions`);
+    const response = await apiFetch(`${API_BASE_URL}/questions`, {
+      skipAuthRefresh: true,
+    });
     if (!response.ok) {
       const errorMessage = await parseErrorResponse(response, "Failed to fetch recruitment questions");
       throw new Error(errorMessage);
@@ -151,9 +136,7 @@ export const recruitmentServices = {
   },
 
   getAdminQuestions: async (userId: string) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/adminQuestions`, {
-      credentials: "include",
-    });
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/adminQuestions`);
     if (!response.ok) {
       const errorMessage = await parseErrorResponse(response, "Failed to fetch questions");
       throw new Error(errorMessage);
@@ -162,12 +145,9 @@ export const recruitmentServices = {
   },
 
   createQuestion: async (userId: string, questionData: any) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/createQuestion`, {
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/createQuestion`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(questionData),
     });
     if (!response.ok) {
@@ -178,12 +158,9 @@ export const recruitmentServices = {
   },
 
   updateQuestion: async (userId: string, questionId: string, questionData: any) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/${questionId}/updateQuestion`, {
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/${questionId}/updateQuestion`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(questionData),
     });
     if (!response.ok) {
@@ -194,9 +171,8 @@ export const recruitmentServices = {
   },
 
   deleteQuestion: async (userId: string, questionId: string) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/${questionId}/deleteQuestion`, {
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/${questionId}/deleteQuestion`, {
       method: "DELETE",
-      credentials: "include",
     });
     if (!response.ok) {
       const errorMessage = await parseErrorResponse(response, "Failed to delete question");
@@ -206,16 +182,7 @@ export const recruitmentServices = {
   },
 
   getPublicResults: async () => {
-    const headers: Record<string, string> = {};
-    const token = localStorage.getItem("auth_token");
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
-
-    const response = await fetch(`${API_BASE_URL}/results`, {
-      headers,
-      credentials: "include",
-    });
+    const response = await apiFetch(`${API_BASE_URL}/results`);
     if (!response.ok) {
       const errorMessage = await parseErrorResponse(response, "Failed to fetch public recruitment results");
       throw new Error(errorMessage);
@@ -224,13 +191,11 @@ export const recruitmentServices = {
   },
 
   submitInterviewFeedback: async (feedbackData: any) => {
-    const response = await fetch(`${API_BASE_URL}/interview-feedback`, {
+    const response = await apiFetch(`${API_BASE_URL}/interview-feedback`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(feedbackData),
+      skipAuthRefresh: true,
     });
 
     if (!response.ok) {
@@ -242,9 +207,7 @@ export const recruitmentServices = {
   },
 
   getAllInterviewFeedback: async (userId: string) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/interview-feedback`, {
-      credentials: "include",
-    });
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/interview-feedback`);
 
     if (!response.ok) {
       const errorMessage = await parseErrorResponse(response, "Failed to fetch interview feedback");
@@ -255,9 +218,8 @@ export const recruitmentServices = {
   },
 
   deleteInterviewFeedback: async (userId: string, feedbackId: string) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/interview-feedback/${feedbackId}`, {
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/interview-feedback/${feedbackId}`, {
       method: "DELETE",
-      credentials: "include",
     });
 
     if (!response.ok) {
@@ -269,9 +231,8 @@ export const recruitmentServices = {
   },
 
   clearAllInterviewFeedback: async (userId: string) => {
-    const response = await fetch(`${API_BASE_URL}/${userId}/interview-feedback/clear-all`, {
+    const response = await apiFetch(`${API_BASE_URL}/${userId}/interview-feedback/clear-all`, {
       method: "DELETE",
-      credentials: "include",
     });
 
     if (!response.ok) {
@@ -282,4 +243,3 @@ export const recruitmentServices = {
     return response.json();
   },
 };
-

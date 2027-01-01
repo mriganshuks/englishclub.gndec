@@ -1,25 +1,26 @@
 const supabase = require('../config/supabase');
+const { isPositiveIntId, isUuid, sendSafeError } = require('../utils/security');
 
 const registrationController = {
   // POST /api/registration/register
   registerParticipant: async (req, res) => {
     try {
-      const { 
-        participant_name, 
-        participant_class, 
-        participant_crn, 
-        participant_urn, 
-        participant_email, 
-        participant_phone_no, 
-        registered_event, 
+      const {
+        participant_name,
+        participant_class,
+        participant_crn,
+        participant_urn,
+        participant_email,
+        participant_phone_no,
+        registered_event,
         team_name,
         members,
         participants,
-        custom_answers
+        custom_answers,
       } = req.body;
 
-      if (!registered_event) {
-        return res.status(400).json({ error: 'registered_event is required' });
+      if (!registered_event || !isPositiveIntId(registered_event)) {
+        return res.status(400).json({ error: 'A valid registered_event is required' });
       }
 
       const { data: event, error: eventError } = await supabase
@@ -44,31 +45,44 @@ const registrationController = {
       } else if (Array.isArray(participants) && participants.length > 0) {
         participantsList = participants;
       } else {
-        participantsList = [{
-          participant_name,
-          participant_class,
-          participant_crn,
-          participant_urn,
-          participant_email,
-          participant_phone_no
-        }];
+        participantsList = [
+          {
+            participant_name,
+            participant_class,
+            participant_crn,
+            participant_urn,
+            participant_email,
+            participant_phone_no,
+          },
+        ];
       }
 
-      if (!participantsList.length) {
-        return res.status(400).json({ error: 'At least one participant is required' });
+      if (!participantsList.length || participantsList.length > 50) {
+        return res.status(400).json({ error: 'Between 1 and 50 participants are allowed per registration' });
       }
 
       for (let i = 0; i < participantsList.length; i++) {
         const p = participantsList[i];
+        if (!p || typeof p !== 'object') {
+          return res.status(400).json({ error: `Participant ${i + 1} is invalid` });
+        }
         const trimmedPhone = String(p.participant_phone_no ?? '').trim();
         const trimmedName = String(p.participant_name ?? '').trim();
         const trimmedClass = String(p.participant_class ?? '').trim();
         const trimmedEmail = String(p.participant_email ?? '').trim();
 
         if (!trimmedName || !trimmedClass || !trimmedEmail || !trimmedPhone) {
-          return res.status(400).json({ 
-            error: `Participant ${i + 1} is missing required fields (name, class, email, and phone are required)` 
+          return res.status(400).json({
+            error: `Participant ${i + 1} is missing required fields (name, class, email, and phone are required)`,
           });
+        }
+
+        if (trimmedName.length > 150 || trimmedClass.length > 60 || trimmedEmail.length > 254) {
+          return res.status(400).json({ error: `Participant ${i + 1} field exceeds maximum length` });
+        }
+
+        if (!trimmedEmail.includes('@') || trimmedEmail.includes(' ')) {
+          return res.status(400).json({ error: `Participant ${i + 1} has an invalid email address` });
         }
 
         const phoneValid = /^[0-9+()\-\s]{7,15}$/.test(trimmedPhone);
@@ -80,8 +94,8 @@ const registrationController = {
       let assignedTeamId = null;
 
       if (normalizedEventType === 'TEAM') {
-        if (!team_name || !String(team_name).trim()) {
-          return res.status(400).json({ error: 'Team name is mandatory for team events' });
+        if (!team_name || typeof team_name !== 'string' || !team_name.trim() || team_name.trim().length > 120) {
+          return res.status(400).json({ error: 'A valid team name (max 120 chars) is mandatory for team events' });
         }
 
         const maxTeamSize = Number(event.max_team_size);
@@ -92,22 +106,24 @@ const registrationController = {
         const minTeamSize = Number(event.min_team_size);
         if (Number.isInteger(minTeamSize) && minTeamSize > 1 && participantsList.length < minTeamSize) {
           return res.status(400).json({
-            error: `Team size (${participantsList.length}) is below the minimum required limit of ${minTeamSize} for this event`
+            error: `Team size (${participantsList.length}) is below the minimum required limit of ${minTeamSize} for this event`,
           });
         }
 
         if (participantsList.length > maxTeamSize) {
-          return res.status(400).json({ 
-            error: `Team size (${participantsList.length}) exceeds maximum allowed limit of ${maxTeamSize} for this event` 
+          return res.status(400).json({
+            error: `Team size (${participantsList.length}) exceeds maximum allowed limit of ${maxTeamSize} for this event`,
           });
         }
 
         const { data: teamData, error: teamError } = await supabase
           .from('participating_teams')
-          .insert([{ 
-            team_name: String(team_name).trim(),
-            event_id: registered_event
-          }])
+          .insert([
+            {
+              team_name: team_name.trim(),
+              event_id: registered_event,
+            },
+          ])
           .select()
           .single();
 
@@ -115,16 +131,22 @@ const registrationController = {
         assignedTeamId = teamData.team_id;
       }
 
-      const recordsToInsert = participantsList.map(p => ({
-        participant_name: String(p.participant_name ?? '').trim(),
-        participant_class: String(p.participant_class ?? '').trim(),
-        participant_crn: p.participant_crn !== undefined && p.participant_crn !== null && p.participant_crn !== '' ? Number(p.participant_crn) : null,
-        participant_urn: p.participant_urn !== undefined && p.participant_urn !== null && p.participant_urn !== '' ? Number(p.participant_urn) : null,
-        participant_email: String(p.participant_email ?? '').trim(),
-        participant_phone_no: String(p.participant_phone_no ?? '').trim(),
-        registered_event: registered_event,
+      const recordsToInsert = participantsList.map((p) => ({
+        participant_name: String(p.participant_name ?? '').trim().slice(0, 150),
+        participant_class: String(p.participant_class ?? '').trim().slice(0, 60),
+        participant_crn:
+          p.participant_crn !== undefined && p.participant_crn !== null && p.participant_crn !== ''
+            ? Number(p.participant_crn)
+            : null,
+        participant_urn:
+          p.participant_urn !== undefined && p.participant_urn !== null && p.participant_urn !== ''
+            ? Number(p.participant_urn)
+            : null,
+        participant_email: String(p.participant_email ?? '').trim().toLowerCase().slice(0, 254),
+        participant_phone_no: String(p.participant_phone_no ?? '').trim().slice(0, 20),
+        registered_event,
         team_id: assignedTeamId,
-        custom_answers: custom_answers || {}
+        custom_answers: custom_answers && typeof custom_answers === 'object' ? custom_answers : {},
       }));
 
       const { data: insertedData, error: insertError } = await supabase
@@ -143,23 +165,22 @@ const registrationController = {
 
       if (insertError) throw insertError;
 
-      // Format response
-      const formattedParticipants = insertedData.map(p => ({
+      const formattedParticipants = insertedData.map((p) => ({
         ...p,
         event_name: p.events?.event_name,
         team_name: p.participating_teams?.team_name || null,
         events: undefined,
-        participating_teams: undefined
+        participating_teams: undefined,
       }));
 
-      res.status(201).json({ 
+      res.status(201).json({
         message: event.event_type === 'TEAM' ? 'Team registered successfully' : 'Participant registered successfully',
         team_id: assignedTeamId,
         team_name: team_name || null,
-        participants: formattedParticipants 
+        participants: formattedParticipants,
       });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to register participant');
     }
   },
 
@@ -182,18 +203,17 @@ const registrationController = {
 
       if (error) throw error;
 
-      // Format response
-      const participantsWithEvent = data.map(p => ({
+      const participantsWithEvent = data.map((p) => ({
         ...p,
         event_name: p.events?.event_name,
         team_name: p.participating_teams?.team_name || null,
         events: undefined,
-        participating_teams: undefined
+        participating_teams: undefined,
       }));
 
       res.json(participantsWithEvent);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch participants');
     }
   },
 
@@ -201,6 +221,10 @@ const registrationController = {
   getParticipantsByEventId: async (req, res) => {
     try {
       const { event_id } = req.params;
+      if (!isPositiveIntId(event_id)) {
+        return res.status(400).json({ error: 'Invalid event_id format' });
+      }
+
       const { data, error } = await supabase
         .from('participants')
         .select(`
@@ -218,18 +242,17 @@ const registrationController = {
 
       if (error) throw error;
 
-      // Format response
-      const participantsWithEvent = data.map(p => ({
+      const participantsWithEvent = data.map((p) => ({
         ...p,
         event_name: p.events?.event_name,
         team_name: p.participating_teams?.team_name || null,
         events: undefined,
-        participating_teams: undefined
+        participating_teams: undefined,
       }));
 
       res.json(participantsWithEvent);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch event participants');
     }
   },
 
@@ -237,24 +260,28 @@ const registrationController = {
   updateParticipant: async (req, res) => {
     try {
       const { participant_id } = req.params;
-      const { 
-        participant_name, 
-        participant_class, 
-        participant_crn, 
-        participant_urn, 
-        participant_email, 
+      if (!isUuid(participant_id) && !isPositiveIntId(participant_id)) {
+        return res.status(400).json({ error: 'Invalid participant_id format' });
+      }
+
+      const {
+        participant_name,
+        participant_class,
+        participant_crn,
+        participant_urn,
+        participant_email,
         participant_phone_no,
         registered_event,
-        team_id
+        team_id,
       } = req.body;
 
       const updateData = {};
-      if (participant_name !== undefined) updateData.participant_name = participant_name;
-      if (participant_class !== undefined) updateData.participant_class = participant_class;
+      if (participant_name !== undefined) updateData.participant_name = String(participant_name).trim().slice(0, 150);
+      if (participant_class !== undefined) updateData.participant_class = String(participant_class).trim().slice(0, 60);
       if (participant_crn !== undefined) updateData.participant_crn = participant_crn;
       if (participant_urn !== undefined) updateData.participant_urn = participant_urn;
-      if (participant_email !== undefined) updateData.participant_email = participant_email;
-      if (participant_phone_no !== undefined) updateData.participant_phone_no = participant_phone_no;
+      if (participant_email !== undefined) updateData.participant_email = String(participant_email).trim().slice(0, 254);
+      if (participant_phone_no !== undefined) updateData.participant_phone_no = String(participant_phone_no).trim().slice(0, 20);
       if (registered_event !== undefined) updateData.registered_event = registered_event;
       if (team_id !== undefined) updateData.team_id = team_id;
 
@@ -284,26 +311,28 @@ const registrationController = {
         return res.status(404).json({ error: 'Participant not found' });
       }
 
-      // Format response
       const participantWithEvent = {
         ...data[0],
         event_name: data[0].events?.event_name,
         team_name: data[0].participating_teams?.team_name || null,
         events: undefined,
-        participating_teams: undefined
+        participating_teams: undefined,
       };
 
       res.json({ message: 'Participant updated successfully', participant: participantWithEvent });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to update participant');
     }
   },
-  
+
   // GET /api/registration/:event_id/getParticipationCountByEventId
   getParticipationCountByEventId: async (req, res) => {
     try {
       const { event_id } = req.params;
-      
+      if (!isPositiveIntId(event_id)) {
+        return res.status(400).json({ error: 'Invalid event_id format' });
+      }
+
       const { count, error } = await supabase
         .from('participants')
         .select('*', { count: 'exact', head: true })
@@ -313,7 +342,7 @@ const registrationController = {
 
       res.json({ event_id, total_participants: count || 0 });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch participant count');
     }
   },
 
@@ -321,9 +350,8 @@ const registrationController = {
   deleteParticipant: async (req, res) => {
     try {
       const { participant_id } = req.params;
-
-      if (!participant_id) {
-        return res.status(400).json({ error: 'participant_id is required' });
+      if (!participant_id || (!isUuid(participant_id) && !isPositiveIntId(participant_id))) {
+        return res.status(400).json({ error: 'Valid participant_id is required' });
       }
 
       const { data, error } = await supabase
@@ -351,12 +379,12 @@ const registrationController = {
         event_name: data[0].events?.event_name,
         team_name: data[0].participating_teams?.team_name || null,
         events: undefined,
-        participating_teams: undefined
+        participating_teams: undefined,
       };
 
       res.json({ message: 'Participant deleted successfully', participant: participantWithEvent });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to delete participant');
     }
   },
 
@@ -370,8 +398,12 @@ const registrationController = {
         participant_ids = req.body.ids;
       }
 
-      if (!participant_ids || !Array.isArray(participant_ids) || participant_ids.length === 0) {
-        return res.status(400).json({ error: 'participant_ids array is required' });
+      if (!participant_ids || !Array.isArray(participant_ids) || participant_ids.length === 0 || participant_ids.length > 200) {
+        return res.status(400).json({ error: 'participant_ids array (1-200 items) is required' });
+      }
+
+      if (!participant_ids.every((id) => isUuid(id) || isPositiveIntId(id))) {
+        return res.status(400).json({ error: 'All participant_ids must be valid IDs' });
       }
 
       const { data, error } = await supabase
@@ -392,25 +424,24 @@ const registrationController = {
       if (error) throw error;
 
       const deletedCount = data ? data.length : 0;
-      const formattedParticipants = (data || []).map(p => ({
+      const formattedParticipants = (data || []).map((p) => ({
         ...p,
         event_name: p.events?.event_name,
         team_name: p.participating_teams?.team_name || null,
         events: undefined,
-        participating_teams: undefined
+        participating_teams: undefined,
       }));
 
       res.json({
         message: `${deletedCount} participant(s) deleted successfully`,
         count: deletedCount,
         deletedCount,
-        participants: formattedParticipants
+        participants: formattedParticipants,
       });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to delete participants');
     }
-  }
+  },
 };
 
 module.exports = registrationController;
-

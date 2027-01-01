@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "motion/react";
 import { AnimatedText } from "../components/ui/animated-text";
+import { validateImageFile } from "../../lib/fileValidation";
 import { useState, useRef, useEffect, useMemo } from "react";
 import {
   CheckCircle,
@@ -395,7 +396,12 @@ export function SubmitArticle() {
         try {
           const fetchRes = await fetch(src);
           const blob = await fetchRes.blob();
-          const ext = blob.type.split('/')[1] || 'png';
+          const blobCheck = await validateImageFile(blob, { allowGif: true });
+          if (!blobCheck.valid) {
+            img.remove();
+            continue;
+          }
+          const ext = blobCheck.extension || 'png';
           const fileName = `blob_images/${titleSlug}-${Date.now()}-${i}.${ext}`;
 
           const { error } = await supabase.storage
@@ -597,7 +603,11 @@ export function SubmitArticle() {
       let finalImageUrl = coverPreview || "";
 
       if (coverImage) {
-        const coverExt = (coverImage.name.split('.').pop() || 'png').toLowerCase();
+        const coverCheck = await validateImageFile(coverImage, { allowGif: true });
+        if (!coverCheck.valid) {
+          throw new Error(coverCheck.error || "Invalid cover image file.");
+        }
+        const coverExt = coverCheck.extension || 'png';
         const uniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
         const coverFileName = `${titleSlug}-${uniqueId}.${coverExt}`;
 

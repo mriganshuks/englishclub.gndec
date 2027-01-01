@@ -2,10 +2,11 @@ const express = require('express');
 const router = express.Router();
 const registrationController = require('../controllers/registrationController');
 const { verifyToken, requirePermission } = require('../middleware/authMiddleware');
+const { publicWriteLimiter } = require('../middleware/securityMiddleware');
 
-// POST register participant (Public event registration)
+// POST register participant (Public event registration, rate limited)
 // Path: /api/registration/register
-router.post('/register', registrationController.registerParticipant);
+router.post('/register', publicWriteLimiter, registrationController.registerParticipant);
 
 // GET all participants (Admin protected)
 // Path: /api/registration/getAllParticipants

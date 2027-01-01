@@ -1,45 +1,112 @@
 const supabase = require('../config/supabase');
 const { logAuditEvent } = require('../utils/auditLogger');
+const {
+  isPlainString,
+  isUuid,
+  isSafeStorageKey,
+  pickAllowedFields,
+  sendSafeError,
+} = require('../utils/security');
+
+const VALID_POSITIONS = [
+  'CONVENOR',
+  'CO-CONVENOR',
+  'TECHNICAL_HEAD',
+  'CO-TECHNICAL_HEAD',
+  'FINANCE_&_AI_HEAD',
+  'CO-FINANCE_&_AI_HEAD',
+  'DISCIPLINE_HEAD',
+  'CO-DISCIPLINE_HEAD',
+  'DOCUMENTATION_HEAD',
+  'CO-DOCUMENTATION_HEAD',
+  'EVENT_MANAGEMENT_HEAD',
+  'CO-EVENT_MANAGEMENT_HEAD',
+  'CREATIVE_HEAD',
+  'CO-CREATIVE_HEAD',
+  'PROMOTION_HEAD',
+  'CO-PROMOTION_HEAD',
+  'SOCIAL_MEDIA_HEAD',
+  'CO-SOCIAL_MEDIA_HEAD',
+  'ANCHORING_HEAD',
+  'CO-ANCHORING_HEAD',
+  'PHOTOGRAPHY_&_VIDEOGRAPHY_HEAD',
+  'CO-PHOTOGRAPHY_&_VIDEOGRAPHY_HEAD',
+  'EXECUTIVE_MEMBER',
+  'ACTIVE_MEMBER',
+];
+
+const VALID_DEPARTMENTS = ['IT', 'CSE', 'RAI', 'ECE', 'CE', 'EE', 'ME', 'BBA', 'BCA'];
+
+const MEMBER_UPDATABLE_FIELDS = [
+  'member_name',
+  'member_postion',
+  'member_profile_picture_key',
+  'member_crn',
+  'member_urn',
+  'member_email',
+  'member_department',
+  'member_semester',
+  'member_club_department',
+  'socials',
+];
 
 const memberController = {
   // POST /:user_id/createMember
   createMember: async (req, res) => {
     try {
-      const { 
-        member_name, 
-        member_postion, 
-        member_profile_picture_key, 
-        member_crn, 
-        member_urn, 
-        member_email, 
-        member_department, 
-        member_semester, 
+      const {
+        member_name,
+        member_postion,
+        member_profile_picture_key,
+        member_crn,
+        member_urn,
+        member_email,
+        member_department,
+        member_semester,
         member_club_department,
         socials,
-        created_by 
       } = req.body;
 
-      // Validation
-      if (!member_name || !member_postion || !member_urn || !member_email || !member_department || member_semester === undefined || !created_by) {
+      // Always derive creator identity from verified JWT session, never from untrusted client input
+      const creatorId = req.user?.user_id;
+
+      if (!isPlainString(member_name, { min: 1, max: 150 }) || !member_postion || !member_urn || !isPlainString(member_email, { min: 3, max: 254 }) || !member_department || member_semester === undefined || !creatorId) {
         return res.status(400).json({ error: 'All required fields must be provided' });
+      }
+
+      if (!VALID_POSITIONS.includes(member_postion)) {
+        return res.status(400).json({ error: 'Invalid member position' });
+      }
+
+      if (!VALID_DEPARTMENTS.includes(member_department)) {
+        return res.status(400).json({ error: 'Invalid member department' });
+      }
+
+      const sem = Number(member_semester);
+      if (!Number.isInteger(sem) || sem < 0 || sem > 8) {
+        return res.status(400).json({ error: 'Semester must be an integer between 0 and 8' });
+      }
+
+      if (member_profile_picture_key && !isSafeStorageKey(member_profile_picture_key)) {
+        return res.status(400).json({ error: 'Invalid profile picture key' });
       }
 
       const { data, error } = await supabase
         .from('members')
         .insert([
-          { 
-            member_name, 
-            member_postion, 
-            member_profile_picture_key, 
-            member_crn, 
-            member_urn, 
-            member_email, 
-            member_department, 
-            member_semester, 
-            member_club_department,
-            socials: socials || {},
-            created_by 
-          }
+          {
+            member_name: member_name.trim(),
+            member_postion,
+            member_profile_picture_key: member_profile_picture_key || null,
+            member_crn: member_crn ? Number(member_crn) : null,
+            member_urn: Number(member_urn),
+            member_email: member_email.trim(),
+            member_department,
+            member_semester: sem,
+            member_club_department: member_club_department || null,
+            socials: socials && typeof socials === 'object' ? socials : {},
+            created_by: creatorId,
+          },
         ])
         .select();
 
@@ -47,7 +114,7 @@ const memberController = {
 
       res.status(201).json({ message: 'Member created successfully', member: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to create member');
     }
   },
 
@@ -63,7 +130,7 @@ const memberController = {
 
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch members');
     }
   },
 
@@ -79,7 +146,7 @@ const memberController = {
 
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch admin members');
     }
   },
 
@@ -87,6 +154,10 @@ const memberController = {
   getMemberById: async (req, res) => {
     try {
       const { member_id } = req.params;
+      if (!isUuid(member_id)) {
+        return res.status(400).json({ error: 'Invalid member_id format' });
+      }
+
       const { data, error } = await supabase
         .from('members')
         .select('*')
@@ -99,7 +170,7 @@ const memberController = {
 
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch member');
     }
   },
 
@@ -107,20 +178,46 @@ const memberController = {
   updateMemberById: async (req, res) => {
     try {
       const { member_id } = req.params;
-      const updateData = req.body;
-
-      if (Object.keys(updateData).length === 0) {
-        return res.status(400).json({ error: 'No update data provided' });
+      if (!isUuid(member_id)) {
+        return res.status(400).json({ error: 'Invalid member_id format' });
       }
 
-      // Fetch existing record for audit logging
+      // Allowlist updatable fields to prevent mass assignment
+      const updateData = pickAllowedFields(req.body, MEMBER_UPDATABLE_FIELDS);
+
+      if (Object.keys(updateData).length === 0) {
+        return res.status(400).json({ error: 'No valid update data provided' });
+      }
+
+      if (updateData.member_postion !== undefined && !VALID_POSITIONS.includes(updateData.member_postion)) {
+        return res.status(400).json({ error: 'Invalid member position' });
+      }
+
+      if (updateData.member_department !== undefined && !VALID_DEPARTMENTS.includes(updateData.member_department)) {
+        return res.status(400).json({ error: 'Invalid member department' });
+      }
+
+      if (updateData.member_semester !== undefined) {
+        const sem = Number(updateData.member_semester);
+        if (!Number.isInteger(sem) || sem < 0 || sem > 8) {
+          return res.status(400).json({ error: 'Semester must be between 0 and 8' });
+        }
+        updateData.member_semester = sem;
+      }
+
+      if (
+        updateData.member_profile_picture_key &&
+        !isSafeStorageKey(updateData.member_profile_picture_key)
+      ) {
+        return res.status(400).json({ error: 'Invalid profile picture key' });
+      }
+
       const { data: existingMember } = await supabase
         .from('members')
         .select('*')
         .eq('member_id', member_id)
         .maybeSingle();
 
-      // Explicitly handle updated_at if trigger isn't enough or to be safe
       updateData.updated_at = new Date().toISOString();
 
       const { data, error } = await supabase
@@ -134,33 +231,35 @@ const memberController = {
         return res.status(404).json({ error: 'Member not found' });
       }
 
-      // Log audit event asynchronously
       logAuditEvent({
         serviceName: 'member_service',
         tableName: 'members',
         tablePrimaryKeyId: member_id,
         eventName: 'MEMBER_UPDATED',
-        performedBy: req.user?.user_id || req.params.user_id,
+        performedBy: req.user?.user_id,
         oldValue: existingMember,
-        newValue: data[0]
+        newValue: data[0],
       });
 
       res.json({ message: 'Member updated successfully', member: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to update member');
     }
   },
 
   // DELETE /:user_id/deleteMembersById
   deleteMembersById: async (req, res) => {
     try {
-      const { member_ids } = req.body; // Expecting an array of IDs
+      const { member_ids } = req.body;
 
-      if (!member_ids || !Array.isArray(member_ids) || member_ids.length === 0) {
-        return res.status(400).json({ error: 'An array of member_ids is required' });
+      if (!member_ids || !Array.isArray(member_ids) || member_ids.length === 0 || member_ids.length > 200) {
+        return res.status(400).json({ error: 'An array of 1-200 member_ids is required' });
       }
 
-      // 1. Fetch the members to get their full records & profile picture keys for audit logging
+      if (!member_ids.every((id) => isUuid(id))) {
+        return res.status(400).json({ error: 'All member_ids must be valid UUIDs' });
+      }
+
       const { data: members, error: fetchError } = await supabase
         .from('members')
         .select('*')
@@ -168,10 +267,9 @@ const memberController = {
 
       if (fetchError) throw fetchError;
 
-      // 2. Delete the profile pictures from Supabase Storage
-      const keysToDelete = members
-        .map(m => m.member_profile_picture_key)
-        .filter(key => key !== null && key !== undefined && key !== '');
+      const keysToDelete = (members || [])
+        .map((m) => m.member_profile_picture_key)
+        .filter((key) => key && isSafeStorageKey(key));
 
       if (keysToDelete.length > 0) {
         const { error: storageError } = await supabase
@@ -184,7 +282,6 @@ const memberController = {
         }
       }
 
-      // 3. Delete the records from the database
       const { data, error } = await supabase
         .from('members')
         .delete()
@@ -193,7 +290,6 @@ const memberController = {
 
       if (error) throw error;
 
-      // Log audit events for deleted members asynchronously
       if (members && Array.isArray(members)) {
         for (const deletedMember of members) {
           logAuditEvent({
@@ -201,70 +297,31 @@ const memberController = {
             tableName: 'members',
             tablePrimaryKeyId: deletedMember.member_id,
             eventName: 'MEMBER_DELETED',
-            performedBy: req.user?.user_id || req.params.user_id,
+            performedBy: req.user?.user_id,
             oldValue: deletedMember,
-            newValue: null
+            newValue: null,
           });
         }
       }
 
       res.json({ message: `${data.length} member(s) deleted successfully`, deletedCount: data.length });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to delete members');
     }
   },
 
   // POST /:user_id/createMultipleMembers
   createMultipleMembers: async (req, res) => {
     try {
-      const { user_id } = req.params;
+      const creatorId = req.user?.user_id;
       let membersList = req.body;
       if (!Array.isArray(membersList) && req.body && Array.isArray(req.body.members)) {
         membersList = req.body.members;
       }
 
-      if (!membersList || !Array.isArray(membersList) || membersList.length === 0) {
-        return res.status(400).json({ error: 'An array of members is required' });
+      if (!membersList || !Array.isArray(membersList) || membersList.length === 0 || membersList.length > 300) {
+        return res.status(400).json({ error: 'An array of 1-300 members is required' });
       }
-
-      const validPositions = [
-        'CONVENOR',
-        'CO-CONVENOR',
-        'TECHNICAL_HEAD',
-        'CO-TECHNICAL_HEAD',
-        'FINANCE_&_AI_HEAD',
-        'CO-FINANCE_&_AI_HEAD',
-        'DISCIPLINE_HEAD',
-        'CO-DISCIPLINE_HEAD',
-        'DOCUMENTATION_HEAD',
-        'CO-DOCUMENTATION_HEAD',
-        'EVENT_MANAGEMENT_HEAD',
-        'CO-EVENT_MANAGEMENT_HEAD',
-        'CREATIVE_HEAD',
-        'CO-CREATIVE_HEAD',
-        'PROMOTION_HEAD',
-        'CO-PROMOTION_HEAD',
-        'SOCIAL_MEDIA_HEAD',
-        'CO-SOCIAL_MEDIA_HEAD',
-        'ANCHORING_HEAD',
-        'CO-ANCHORING_HEAD',
-        'PHOTOGRAPHY_&_VIDEOGRAPHY_HEAD',
-        'CO-PHOTOGRAPHY_&_VIDEOGRAPHY_HEAD',
-        'EXECUTIVE_MEMBER',
-        'ACTIVE_MEMBER'
-      ];
-
-      const validDepartments = [
-        'IT',
-        'CSE',
-        'RAI',
-        'ECE',
-        'CE',
-        'EE',
-        'ME',
-        'BBA',
-        'BCA'
-      ];
 
       const formattedMembers = [];
       for (let i = 0; i < membersList.length; i++) {
@@ -284,55 +341,46 @@ const memberController = {
           member_semester,
           member_club_department,
           socials,
-          created_by
         } = m;
 
-        if (!member_name) {
-          return res.status(400).json({ error: `Member at index ${i} is missing member_name` });
+        if (!isPlainString(member_name, { min: 1, max: 150 })) {
+          return res.status(400).json({ error: `Member at index ${i} is missing a valid member_name` });
         }
-        if (!member_postion) {
-          return res.status(400).json({ error: `Member at index ${i} is missing member_postion` });
+        if (!member_postion || !VALID_POSITIONS.includes(member_postion)) {
+          return res.status(400).json({ error: `Member at index ${i} has invalid position` });
         }
-        if (!validPositions.includes(member_postion)) {
-          return res.status(400).json({ error: `Member at index ${i} has invalid position: ${member_postion}` });
+        if (!member_urn || Number.isNaN(Number(member_urn))) {
+          return res.status(400).json({ error: `Member at index ${i} is missing a valid member_urn` });
         }
-        if (!member_urn) {
-          return res.status(400).json({ error: `Member at index ${i} is missing member_urn` });
+        if (!isPlainString(member_email, { min: 3, max: 254 })) {
+          return res.status(400).json({ error: `Member at index ${i} is missing a valid member_email` });
         }
-        if (!member_email) {
-          return res.status(400).json({ error: `Member at index ${i} is missing member_email` });
-        }
-        if (!member_department) {
-          return res.status(400).json({ error: `Member at index ${i} is missing member_department` });
-        }
-        if (!validDepartments.includes(member_department)) {
-          return res.status(400).json({ error: `Member at index ${i} has invalid department: ${member_department}` });
+        if (!member_department || !VALID_DEPARTMENTS.includes(member_department)) {
+          return res.status(400).json({ error: `Member at index ${i} has invalid department` });
         }
         if (member_semester === undefined || member_semester === null) {
           return res.status(400).json({ error: `Member at index ${i} is missing member_semester` });
         }
         const sem = Number(member_semester);
-        if (isNaN(sem) || sem < 0 || sem > 8) {
-          return res.status(400).json({ error: `Member at index ${i} has invalid semester: ${member_semester} (must be 0-8)` });
+        if (!Number.isInteger(sem) || sem < 0 || sem > 8) {
+          return res.status(400).json({ error: `Member at index ${i} has invalid semester (must be 0-8)` });
         }
-
-        const creator = created_by || user_id;
-        if (!creator) {
-          return res.status(400).json({ error: `Member at index ${i} has no created_by user` });
+        if (member_profile_picture_key && !isSafeStorageKey(member_profile_picture_key)) {
+          return res.status(400).json({ error: `Member at index ${i} has invalid profile picture key` });
         }
 
         formattedMembers.push({
-          member_name,
+          member_name: member_name.trim(),
           member_postion,
           member_profile_picture_key: member_profile_picture_key || null,
           member_crn: member_crn ? Number(member_crn) : null,
           member_urn: Number(member_urn),
-          member_email,
+          member_email: member_email.trim(),
           member_department,
           member_semester: sem,
           member_club_department: member_club_department || null,
-          socials: socials || {},
-          created_by: Number(creator)
+          socials: socials && typeof socials === 'object' ? socials : {},
+          created_by: Number(creatorId),
         });
       }
 
@@ -345,9 +393,9 @@ const memberController = {
 
       res.status(201).json({ message: 'Members created successfully', members: data });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to create members');
     }
-  }
+  },
 };
 
 module.exports = memberController;

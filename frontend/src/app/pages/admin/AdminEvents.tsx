@@ -11,6 +11,7 @@ import { supabase } from "../../../lib/supabase";
 import { AdminFeedbackModal } from "../../components/admin/AdminFeedbackModal";
 import { AnimatedText } from "../../components/ui/animated-text";
 import { LiquidMetalButton } from "../../components/ui/liquid-metal-button";
+import { validateImageFile, validatePdfFile } from "../../../lib/fileValidation";
 
 interface Event {
   id: number;
@@ -266,7 +267,11 @@ export function AdminEvents() {
   };
 
   const uploadImage = async (file: File, eventName: string) => {
-    const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+    const validation = await validateImageFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error || "Invalid event poster image.");
+    }
+    const ext = validation.extension || 'png';
     const eventSlug = eventName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'event';
     const uniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const fileName = `${eventSlug}-${uniqueId}.${ext}`;
@@ -283,6 +288,10 @@ export function AdminEvents() {
   };
 
   const uploadPdf = async (file: File, eventName: string) => {
+    const validation = await validatePdfFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error || "Invalid PDF file.");
+    }
     const eventSlug = eventName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'event';
     const uniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const fileName = `${eventSlug}-rulebook-${uniqueId}.pdf`;

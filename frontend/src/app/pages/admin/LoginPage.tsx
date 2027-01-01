@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { motion } from "motion/react";
 import { LogIn, User, Lock, AlertCircle, Loader2, Eye, EyeOff, Sun, Moon, ArrowLeft } from "lucide-react";
 import { userService } from "../../../services/userService";
+import { setSessionTokens } from "../../../lib/apiClient";
 import { PageTitle } from "../../components/PageTitle";
 import { useTheme } from "../../components/ThemeProvider";
 import { AnimatedText } from "../../components/ui/animated-text";
@@ -36,8 +37,8 @@ export function LoginPage() {
     try {
       const data = await userService.login({ username, password });
       
-      if (data.token) {
-        localStorage.setItem("auth_token", data.token);
+      if (data.token || data.refreshToken) {
+        setSessionTokens(data.token, data.refreshToken);
       }
 
       login(data.user);
@@ -111,6 +112,8 @@ export function LoginPage() {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
+                  maxLength={64}
+                  autoComplete="username"
                   className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 dark:border-white/15 bg-[#f7f8fa] dark:bg-[#0f1523] text-slate-950 dark:text-white focus:ring-2 focus:ring-[#1b36b6] dark:focus:ring-[#4f75ff] focus:border-transparent transition-all outline-none"
                   placeholder="admin_user"
                   required
@@ -128,6 +131,8 @@ export function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  maxLength={128}
+                  autoComplete="current-password"
                   className="w-full pl-11 pr-12 py-3 rounded-xl border border-slate-200 dark:border-white/15 bg-[#f7f8fa] dark:bg-[#0f1523] text-slate-950 dark:text-white focus:ring-2 focus:ring-[#1b36b6] dark:focus:ring-[#4f75ff] focus:border-transparent transition-all outline-none"
                   placeholder="••••••••"
                   required

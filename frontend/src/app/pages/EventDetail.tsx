@@ -18,6 +18,7 @@ import { eventService } from "../../services/eventService";
 import { FeedbackModal } from "../components/FeedbackModal";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
+import { safeCopyText } from "../../lib/clipboard";
 import {
   ClubEvent,
   formatDisplayDate,
@@ -67,7 +68,7 @@ export function EventDetail() {
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await safeCopyText(shareUrl);
       setCopied(true);
       toast.success("Event link copied");
       setTimeout(() => setCopied(false), 2000);

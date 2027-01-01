@@ -1,3 +1,5 @@
+import { apiFetch } from '../lib/apiClient';
+
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export interface FeedbackData {
@@ -34,17 +36,15 @@ export interface FeedbackStats {
 export const feedbackService = {
   submitFeedback: async (data: FeedbackData) => {
     try {
-      const response = await fetch(`${BASE_URL}/feedback`, {
+      const response = await apiFetch(`${BASE_URL}/feedback`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
+        skipAuthRefresh: true,
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
 
@@ -57,12 +57,10 @@ export const feedbackService = {
 
   getEventFeedback: async (eventId: number): Promise<FeedbackStats> => {
     try {
-      const response = await fetch(`${BASE_URL}/feedback/event/${eventId}`, {
-        credentials: 'include',
-      });
+      const response = await apiFetch(`${BASE_URL}/feedback/event/${eventId}`);
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `Error: ${response.statusText}`);
       }
 
@@ -71,5 +69,5 @@ export const feedbackService = {
       console.error('Failed to fetch event feedback:', error);
       throw error;
     }
-  }
+  },
 };

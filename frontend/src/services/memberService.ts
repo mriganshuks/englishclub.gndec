@@ -1,22 +1,15 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import { apiFetch } from '../lib/apiClient';
 
-const getAuthHeaders = (): Record<string, string> => {
-  const headers: Record<string, string> = {};
-  const token = localStorage.getItem('auth_token');
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  return headers;
-};
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export const memberService = {
   // GET /api/members/getAllMembers
   getAllMembers: async () => {
-    const response = await fetch(`${API_BASE_URL}/members/getAllMembers`, {
-      credentials: 'include'
+    const response = await apiFetch(`${API_BASE_URL}/members/getAllMembers`, {
+      skipAuthRefresh: true,
     });
     if (!response.ok) {
-      const error = await response.json();
+      const error = await response.json().catch(() => ({}));
       throw new Error(`Error ${response.status}: ${error.error || 'Failed to fetch members'}`);
     }
     return response.json();
@@ -24,12 +17,9 @@ export const memberService = {
 
   // GET /api/members/:user_id/getAllMembers (Admin-only fields)
   getAdminMembers: async (userId: string) => {
-    const response = await fetch(`${API_BASE_URL}/members/${userId}/getAllMembers`, {
-      headers: getAuthHeaders(),
-      credentials: 'include'
-    });
+    const response = await apiFetch(`${API_BASE_URL}/members/${userId}/getAllMembers`);
     if (!response.ok) {
-      const error = await response.json();
+      const error = await response.json().catch(() => ({}));
       throw new Error(`Error ${response.status}: ${error.error || 'Failed to fetch members'}`);
     }
     return response.json();
@@ -37,14 +27,13 @@ export const memberService = {
 
   // POST /api/members/:user_id/createMember
   createMember: async (userId: string, memberData: any) => {
-    const response = await fetch(`${API_BASE_URL}/members/${userId}/createMember`, {
+    const response = await apiFetch(`${API_BASE_URL}/members/${userId}/createMember`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      credentials: 'include',
-      body: JSON.stringify(memberData)
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(memberData),
     });
     if (!response.ok) {
-      const error = await response.json();
+      const error = await response.json().catch(() => ({}));
       throw new Error(`Error ${response.status}: ${error.error || 'Failed to create member'}`);
     }
     return response.json();
@@ -52,14 +41,13 @@ export const memberService = {
 
   // PATCH /api/members/:user_id/:member_id/updateMemberById
   updateMember: async (userId: string, memberId: string, memberData: any) => {
-    const response = await fetch(`${API_BASE_URL}/members/${userId}/${memberId}/updateMemberById`, {
+    const response = await apiFetch(`${API_BASE_URL}/members/${userId}/${memberId}/updateMemberById`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      credentials: 'include',
-      body: JSON.stringify(memberData)
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(memberData),
     });
     if (!response.ok) {
-      const error = await response.json();
+      const error = await response.json().catch(() => ({}));
       throw new Error(`Error ${response.status}: ${error.error || 'Failed to update member'}`);
     }
     return response.json();
@@ -67,14 +55,13 @@ export const memberService = {
 
   // DELETE /api/members/:user_id/deleteMembersById
   deleteMembers: async (userId: string, memberIds: string[]) => {
-    const response = await fetch(`${API_BASE_URL}/members/${userId}/deleteMembersById`, {
+    const response = await apiFetch(`${API_BASE_URL}/members/${userId}/deleteMembersById`, {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      credentials: 'include',
-      body: JSON.stringify({ member_ids: memberIds })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ member_ids: memberIds }),
     });
     if (!response.ok) {
-      const error = await response.json();
+      const error = await response.json().catch(() => ({}));
       throw new Error(`Error ${response.status}: ${error.error || 'Failed to delete members'}`);
     }
     return response.json();
@@ -82,16 +69,15 @@ export const memberService = {
 
   // POST /api/members/:user_id/createMultipleMembers
   createMultipleMembers: async (userId: string, membersList: any[]) => {
-    const response = await fetch(`${API_BASE_URL}/members/${userId}/createMultipleMembers`, {
+    const response = await apiFetch(`${API_BASE_URL}/members/${userId}/createMultipleMembers`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      credentials: 'include',
-      body: JSON.stringify(membersList)
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(membersList),
     });
     if (!response.ok) {
-      const error = await response.json();
+      const error = await response.json().catch(() => ({}));
       throw new Error(`Error ${response.status}: ${error.error || 'Failed to create multiple members'}`);
     }
     return response.json();
-  }
+  },
 };

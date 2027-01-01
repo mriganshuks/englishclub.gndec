@@ -1,3 +1,5 @@
+import { apiFetch } from '../lib/apiClient';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export interface Role {
@@ -64,15 +66,10 @@ export const ALL_PANELS = [
 ];
 
 export const roleService = {
-  // Fetch all roles
   getRoles: async (): Promise<Role[]> => {
-    const res = await fetch(`${API_URL}/roles`, {
+    const res = await apiFetch(`${API_URL}/roles`, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
-      },
-      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
     });
 
     if (!res.ok) {
@@ -83,15 +80,10 @@ export const roleService = {
     return res.json();
   },
 
-  // Create custom role
   createRole: async (roleData: { role_name: string; description?: string; permissions: string[] }): Promise<Role> => {
-    const res = await fetch(`${API_URL}/roles`, {
+    const res = await apiFetch(`${API_URL}/roles`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
-      },
-      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(roleData),
     });
 
@@ -103,15 +95,10 @@ export const roleService = {
     return res.json();
   },
 
-  // Update custom role
   updateRole: async (roleId: number, roleData: { description?: string; permissions?: string[] }): Promise<Role> => {
-    const res = await fetch(`${API_URL}/roles/${roleId}`, {
+    const res = await apiFetch(`${API_URL}/roles/${roleId}`, {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
-      },
-      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(roleData),
     });
 
@@ -123,15 +110,10 @@ export const roleService = {
     return res.json();
   },
 
-  // Delete custom role
   deleteRole: async (roleId: number): Promise<{ message: string }> => {
-    const res = await fetch(`${API_URL}/roles/${roleId}`, {
+    const res = await apiFetch(`${API_URL}/roles/${roleId}`, {
       method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
-      },
-      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
     });
 
     if (!res.ok) {

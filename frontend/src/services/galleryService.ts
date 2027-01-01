@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { validateImageFile } from "../lib/fileValidation";
 import {
   COURTROOM_MAIN_IMAGE,
   isCourtroomEvent,
@@ -297,7 +298,11 @@ export const galleryService = {
    * to `event_posters` bucket if `gallery_photos` hasn't been created yet).
    */
   uploadImage: async (file: File, eventSlug: string): Promise<string> => {
-    const ext = (file.name.split(".").pop() || "webp").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const check = await validateImageFile(file);
+    if (!check.valid) {
+      throw new Error(check.error || "Invalid image file.");
+    }
+    const ext = check.extension || "webp";
     const safeSlug = slugifyEventName(eventSlug);
     const uniqueName = `gallery/${safeSlug}/${Date.now()}-${Math.random()
       .toString(36)

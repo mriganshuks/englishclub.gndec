@@ -17,6 +17,7 @@ import { supabase } from "../../lib/supabase";
 import { FeedbackModal } from "../components/FeedbackModal";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
+import { safeCopyText } from "../../lib/clipboard";
 import {
   ClubEvent,
   formatDisplayDate,
@@ -93,7 +94,7 @@ export function Events() {
     e.stopPropagation();
     const shareUrl = `${window.location.origin}/events/${event.event_id}`;
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await safeCopyText(shareUrl);
       toast.success("Event link copied to clipboard");
     } catch {
       toast.error("Could not copy link");

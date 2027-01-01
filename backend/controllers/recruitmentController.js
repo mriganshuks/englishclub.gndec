@@ -1,11 +1,60 @@
 const supabase = require('../config/supabase');
 const { logAuditEvent } = require('../utils/auditLogger');
+const { logSecurityEvent } = require('../utils/securityLogger');
+const {
+  isPlainString,
+  isUuid,
+  isPositiveIntId,
+  pickAllowedFields,
+  sendSafeError,
+} = require('../utils/security');
+
+const CANDIDATE_UPDATABLE_FIELDS = [
+  'candidate_name',
+  'candidate_class',
+  'candidate_crn',
+  'candidate_urn',
+  'candidate_email',
+  'candidate_mobile_no',
+  'interested_department',
+  'candidate_description',
+  'candidate_why_eligible',
+  'candidate_comment',
+  'custom_answers',
+];
+
+const QUESTION_UPDATABLE_FIELDS = [
+  'question_label',
+  'question_type',
+  'options',
+  'placeholder',
+  'is_required',
+  'order_index',
+  'is_active',
+];
+
+function normalizeClubDepartment(rawDept) {
+  if (!rawDept || typeof rawDept !== 'string') return null;
+  let dept = rawDept.toUpperCase().trim();
+  if (dept === 'ALL') return 'ALL';
+  if (dept === 'CREATIVE & PHOTOGRAPHY' || dept === 'CREATIVE AND PHOTOGRAPHY') dept = 'CREATIVE_&_PHOTOGRAPHY';
+  if (dept === 'EVENT MANAGEMENT') dept = 'EVENT_MANAGEMENT';
+  if (dept === 'FINANCE & MARKET RELATIONS') dept = 'FINANCE_&_MARKET_RELATIONS';
+  return dept;
+}
+
+async function getInterviewerDepartment(user) {
+  if (!user || String(user.user_role || '').toUpperCase() !== 'INTERVIEWEE') return null;
+  const { data: userData } = await supabase
+    .from('users')
+    .select('members:members!users_member_id_fkey(member_club_department)')
+    .eq('user_id', user.user_id)
+    .single();
+  return normalizeClubDepartment(userData?.members?.member_club_department);
+}
 
 async function isResultsEnabled() {
-  // Public results fail closed: only a successful database read of `true`
-  // enables this endpoint. Local filesystem state must never override it.
   if (!supabase) return false;
-
   try {
     const { data, error } = await supabase
       .from('settings')
@@ -14,7 +63,7 @@ async function isResultsEnabled() {
       .single();
 
     if (error) {
-      console.error('Supabase results setting read error:', error);
+      console.error('Supabase results setting read error:', error.message);
       return false;
     }
 
@@ -27,28 +76,31 @@ async function isResultsEnabled() {
 
 const recruitmentController = {
   // POST /createCandidate
-  // Payload: candidate_name, candidate_class, candidate_crn, candidate_urn, candidate_email, interested_department, candidate_description, candidate_why_eligible, custom_answers
   createCandidate: async (req, res) => {
     try {
-      const { 
-        candidate_name, 
-        candidate_class, 
-        candidate_crn, 
-        candidate_urn, 
-        candidate_email, 
+      const {
+        candidate_name,
+        candidate_class,
+        candidate_crn,
+        candidate_urn,
+        candidate_email,
         candidate_mobile_no,
         interested_department,
         candidate_description,
         candidate_why_eligible,
-        custom_answers
+        custom_answers,
       } = req.body;
 
-      // Validation
-      if (!candidate_name || !candidate_class || !candidate_crn || !candidate_email || !interested_department) {
+      if (
+        !isPlainString(candidate_name, { min: 1, max: 150 }) ||
+        !isPlainString(candidate_class, { min: 1, max: 60 }) ||
+        !candidate_crn ||
+        !isPlainString(candidate_email, { min: 3, max: 254 }) ||
+        !isPlainString(interested_department, { min: 1, max: 100 })
+      ) {
         return res.status(400).json({ error: 'Required fields (name, class, CRN, email, department) must be provided' });
       }
 
-      // Check for duplicate CRN (0 and 123 are allowed as fallback duplicates)
       if (candidate_crn && Number(candidate_crn) !== 123 && Number(candidate_crn) !== 0) {
         const { data: existingCrn } = await supabase
           .from('candidates')
@@ -57,11 +109,12 @@ const recruitmentController = {
           .maybeSingle();
 
         if (existingCrn) {
-          return res.status(400).json({ error: `CRN ${candidate_crn} is already registered. Enter 123 if you haven't received your official CRN yet.` });
+          return res.status(400).json({
+            error: `CRN ${candidate_crn} is already registered. Enter 123 if you haven't received your official CRN yet.`,
+          });
         }
       }
 
-      // Check for duplicate URN (0 and 123 are allowed as fallback duplicates)
       if (candidate_urn && Number(candidate_urn) !== 123 && Number(candidate_urn) !== 0) {
         const { data: existingUrn } = await supabase
           .from('candidates')
@@ -70,21 +123,23 @@ const recruitmentController = {
           .maybeSingle();
 
         if (existingUrn) {
-          return res.status(400).json({ error: `URN ${candidate_urn} is already registered. Enter 123 if you haven't received your official URN yet.` });
+          return res.status(400).json({
+            error: `URN ${candidate_urn} is already registered. Enter 123 if you haven't received your official URN yet.`,
+          });
         }
       }
 
       const insertData = {
-        candidate_name, 
-        candidate_class, 
-        candidate_crn, 
-        candidate_urn, 
-        candidate_email, 
-        candidate_mobile_no: candidate_mobile_no || '',
-        interested_department,
-        candidate_description: candidate_description || '',
-        candidate_why_eligible: candidate_why_eligible || '',
-        custom_answers: custom_answers || {}
+        candidate_name: candidate_name.trim(),
+        candidate_class: candidate_class.trim(),
+        candidate_crn,
+        candidate_urn,
+        candidate_email: candidate_email.trim().toLowerCase(),
+        candidate_mobile_no: typeof candidate_mobile_no === 'string' ? candidate_mobile_no.trim().slice(0, 20) : '',
+        interested_department: interested_department.trim(),
+        candidate_description: typeof candidate_description === 'string' ? candidate_description.slice(0, 3000) : '',
+        candidate_why_eligible: typeof candidate_why_eligible === 'string' ? candidate_why_eligible.slice(0, 3000) : '',
+        custom_answers: custom_answers && typeof custom_answers === 'object' ? custom_answers : {},
       };
 
       const { data, error } = await supabase
@@ -96,42 +151,26 @@ const recruitmentController = {
 
       res.status(201).json({ message: 'Candidate created successfully', candidate: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to submit application');
     }
   },
 
   // GET /:user_id/getAllCandidates
   getAllCandidates: async (req, res) => {
     try {
-      let query = supabase
-        .from('candidates')
-        .select('*');
+      let query = supabase.from('candidates').select('*');
 
-      if (req.user && req.user.user_role === 'INTERVIEWEE') {
-        const { data: userData } = await supabase
-          .from('users')
-          .select('members:members!users_member_id_fkey(member_club_department)')
-          .eq('user_id', req.user.user_id)
-          .single();
-
-        const rawDept = userData?.members?.member_club_department;
-        if (rawDept && rawDept.toUpperCase().trim() !== 'ALL') {
-          let dept = rawDept.toUpperCase().trim();
-          if (dept === 'CREATIVE & PHOTOGRAPHY' || dept === 'CREATIVE AND PHOTOGRAPHY') dept = 'CREATIVE_&_PHOTOGRAPHY';
-          if (dept === 'EVENT MANAGEMENT') dept = 'EVENT_MANAGEMENT';
-          if (dept === 'FINANCE & MARKET RELATIONS') dept = 'FINANCE_&_MARKET_RELATIONS';
-          
-          query = query.eq('interested_department', dept);
-        }
+      const dept = await getInterviewerDepartment(req.user);
+      if (dept && dept !== 'ALL') {
+        query = query.eq('interested_department', dept);
       }
 
       const { data, error } = await query.order('created_at', { ascending: true });
-
       if (error) throw error;
 
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch candidates');
     }
   },
 
@@ -139,6 +178,10 @@ const recruitmentController = {
   getCandidateById: async (req, res) => {
     try {
       const { candidate_id } = req.params;
+      if (!isUuid(candidate_id)) {
+        return res.status(400).json({ error: 'Invalid candidate_id format' });
+      }
+
       const { data, error } = await supabase
         .from('candidates')
         .select('*')
@@ -149,31 +192,48 @@ const recruitmentController = {
         return res.status(404).json({ error: 'Candidate not found' });
       }
 
+      // Enforce department scope for INTERVIEWEE role (blocks cross-department IDOR)
+      const dept = await getInterviewerDepartment(req.user);
+      if (dept && dept !== 'ALL' && String(data.interested_department || '').toUpperCase().trim() !== dept) {
+        logSecurityEvent('PERMISSION_DENIED', { candidateId: candidate_id, reason: 'Interviewer cross-department IDOR blocked' }, 'HIGH', req);
+        return res.status(403).json({ error: 'Forbidden: Candidate belongs to another department' });
+      }
+
       res.json(data);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch candidate');
     }
   },
 
   // PATCH /:candidate_id/updateCandidateById
-  // Payload: candidate_name, candidate_class, candidate_crn, candidate_urn, candidate_email or interested_department
   updateCandidateById: async (req, res) => {
     try {
       const { candidate_id } = req.params;
-      const updateData = req.body;
-
-      if (Object.keys(updateData).length === 0) {
-        return res.status(400).json({ error: 'No update data provided' });
+      if (!isUuid(candidate_id)) {
+        return res.status(400).json({ error: 'Invalid candidate_id format' });
       }
 
-      // Fetch existing record for audit logging
+      const updateData = pickAllowedFields(req.body, CANDIDATE_UPDATABLE_FIELDS);
+      if (Object.keys(updateData).length === 0) {
+        return res.status(400).json({ error: 'No valid update data provided' });
+      }
+
       const { data: existingCandidate } = await supabase
         .from('candidates')
         .select('*')
         .eq('candidate_id', candidate_id)
         .maybeSingle();
 
-      // Explicitly handle updated_at if trigger isn't enough or to be safe
+      if (!existingCandidate) {
+        return res.status(404).json({ error: 'Candidate not found' });
+      }
+
+      const dept = await getInterviewerDepartment(req.user);
+      if (dept && dept !== 'ALL' && String(existingCandidate.interested_department || '').toUpperCase().trim() !== dept) {
+        logSecurityEvent('PERMISSION_DENIED', { candidateId: candidate_id, reason: 'Interviewer cross-department update blocked' }, 'HIGH', req);
+        return res.status(403).json({ error: 'Forbidden: Candidate belongs to another department' });
+      }
+
       updateData.updated_at = new Date().toISOString();
 
       const { data, error } = await supabase
@@ -192,29 +252,32 @@ const recruitmentController = {
         tableName: 'candidates',
         tablePrimaryKeyId: candidate_id,
         eventName: 'CANDIDATE_UPDATED',
-        performedBy: req.user?.user_id || req.params.user_id,
+        performedBy: req.user?.user_id,
         oldValue: existingCandidate,
-        newValue: data[0]
+        newValue: data[0],
       });
 
       res.json({ message: 'Candidate updated successfully', candidate: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to update candidate');
     }
   },
 
   // PATCH /:user_id/:candidate_id/updateCandidateStatusById
-  // Payload: candidate_status, status_updated_by, candidate_comment
   updateCandidateStatusById: async (req, res) => {
     try {
       const { candidate_id } = req.params;
-      const { candidate_status, status_updated_by, candidate_comment, candidate_mobile_no } = req.body;
-
-      if (!candidate_status || !status_updated_by) {
-        return res.status(400).json({ error: 'candidate_status and status_updated_by are required' });
+      if (!isUuid(candidate_id)) {
+        return res.status(400).json({ error: 'Invalid candidate_id format' });
       }
 
-      // Verify if recruitment registration is active or recruitment phase has started before allowing status updates
+      const { candidate_status, candidate_comment, candidate_mobile_no } = req.body;
+      const actorId = req.user?.user_id;
+
+      if (!candidate_status || !actorId) {
+        return res.status(400).json({ error: 'candidate_status is required' });
+      }
+
       const { data: settingsData, error: settingsError } = await supabase
         .from('settings')
         .select('recruitments_active, recruitment_started')
@@ -222,30 +285,40 @@ const recruitmentController = {
         .single();
 
       const isRecruitmentActive = Boolean(settingsData?.recruitments_active || settingsData?.recruitment_started);
-
       if (settingsError || !isRecruitmentActive) {
-        return res.status(403).json({ error: 'Recruitment is currently inactive. Status updates are disabled until recruitment is turned on.' });
+        return res.status(403).json({
+          error: 'Recruitment is currently inactive. Status updates are disabled until recruitment is turned on.',
+        });
       }
 
-      // Fetch existing record for audit logging
       const { data: existingCandidate } = await supabase
         .from('candidates')
         .select('*')
         .eq('candidate_id', candidate_id)
         .maybeSingle();
 
+      if (!existingCandidate) {
+        return res.status(404).json({ error: 'Candidate not found' });
+      }
+
+      const dept = await getInterviewerDepartment(req.user);
+      if (dept && dept !== 'ALL' && String(existingCandidate.interested_department || '').toUpperCase().trim() !== dept) {
+        logSecurityEvent('PERMISSION_DENIED', { candidateId: candidate_id, reason: 'Interviewer cross-department status update blocked' }, 'HIGH', req);
+        return res.status(403).json({ error: 'Forbidden: Candidate belongs to another department' });
+      }
+
       const updateData = {
         candidate_status,
-        status_updated_by,
-        updated_at: new Date().toISOString()
+        status_updated_by: actorId,
+        updated_at: new Date().toISOString(),
       };
 
       if (candidate_comment !== undefined) {
-        updateData.candidate_comment = candidate_comment;
+        updateData.candidate_comment = typeof candidate_comment === 'string' ? candidate_comment.slice(0, 2000) : null;
       }
 
       if (candidate_mobile_no !== undefined) {
-        updateData.candidate_mobile_no = candidate_mobile_no;
+        updateData.candidate_mobile_no = typeof candidate_mobile_no === 'string' ? candidate_mobile_no.trim().slice(0, 20) : '';
       }
 
       const { data, error } = await supabase
@@ -264,14 +337,14 @@ const recruitmentController = {
         tableName: 'candidates',
         tablePrimaryKeyId: candidate_id,
         eventName: 'CANDIDATE_STATUS_UPDATED',
-        performedBy: req.user?.user_id || status_updated_by,
+        performedBy: actorId,
         oldValue: existingCandidate,
-        newValue: data[0]
+        newValue: data[0],
       });
 
       res.json({ message: 'Candidate status updated successfully', candidate: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to update candidate status');
     }
   },
 
@@ -279,6 +352,9 @@ const recruitmentController = {
   deleteCandidateById: async (req, res) => {
     try {
       const { candidate_id } = req.params;
+      if (!isUuid(candidate_id)) {
+        return res.status(400).json({ error: 'Invalid candidate_id format' });
+      }
 
       const { data: existingCandidate } = await supabase
         .from('candidates')
@@ -302,25 +378,28 @@ const recruitmentController = {
         tableName: 'candidates',
         tablePrimaryKeyId: candidate_id,
         eventName: 'CANDIDATE_DELETED',
-        performedBy: req.user?.user_id || req.params.user_id,
+        performedBy: req.user?.user_id,
         oldValue: existingCandidate,
-        newValue: null
+        newValue: null,
       });
 
       res.json({ message: 'Candidate deleted successfully', candidate: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to delete candidate');
     }
   },
 
   // DELETE /:user_id/deleteMultipleCandidates
-  // Payload: candidate_ids array
   deleteMultipleCandidates: async (req, res) => {
     try {
       const { candidate_ids } = req.body;
 
-      if (!candidate_ids || !Array.isArray(candidate_ids) || candidate_ids.length === 0) {
-        return res.status(400).json({ error: 'candidate_ids array is required' });
+      if (!candidate_ids || !Array.isArray(candidate_ids) || candidate_ids.length === 0 || candidate_ids.length > 200) {
+        return res.status(400).json({ error: 'candidate_ids array (1-200 items) is required' });
+      }
+
+      if (!candidate_ids.every((id) => isUuid(id))) {
+        return res.status(400).json({ error: 'All candidate_ids must be valid UUIDs' });
       }
 
       const { data: existingCandidates } = await supabase
@@ -343,30 +422,28 @@ const recruitmentController = {
             tableName: 'candidates',
             tablePrimaryKeyId: candidate.candidate_id,
             eventName: 'CANDIDATE_DELETED',
-            performedBy: req.user?.user_id || req.params.user_id,
+            performedBy: req.user?.user_id,
             oldValue: candidate,
-            newValue: null
+            newValue: null,
           });
         }
       }
 
       res.json({ message: `${data ? data.length : 0} candidates deleted successfully`, count: data ? data.length : 0 });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to delete candidates');
     }
   },
 
   // DELETE /:user_id/archiveAllData
-  // Payload: recruitment_date
   archiveAllData: async (req, res) => {
     try {
       const { recruitment_date } = req.body;
 
-      if (!recruitment_date) {
+      if (!isPlainString(recruitment_date, { min: 4, max: 40 })) {
         return res.status(400).json({ error: 'recruitment_date is required' });
       }
 
-      // 1. Fetch all candidates
       const { data: candidates, error: fetchError } = await supabase
         .from('candidates')
         .select('*');
@@ -377,19 +454,17 @@ const recruitmentController = {
         return res.status(400).json({ error: 'No candidate data to archive' });
       }
 
-      // 2. Insert into recruitment_history
       const { error: insertError } = await supabase
         .from('recruitment_history')
         .insert([
           {
-            recruitment_date,
-            recruitment_participants_history: candidates
-          }
+            recruitment_date: recruitment_date.trim(),
+            recruitment_participants_history: candidates,
+          },
         ]);
 
       if (insertError) throw insertError;
 
-      // 3. Delete all candidates
       const { error: deleteError } = await supabase
         .from('candidates')
         .delete()
@@ -402,21 +477,21 @@ const recruitmentController = {
         tableName: 'candidates',
         tablePrimaryKeyId: 'ALL',
         eventName: 'CANDIDATES_ARCHIVED',
-        performedBy: req.user?.user_id || req.params.user_id,
+        performedBy: req.user?.user_id,
         oldValue: { count: candidates.length, recruitment_date },
-        newValue: null
+        newValue: null,
       });
 
-      res.json({ 
+      res.json({
         message: 'All recruitment data archived and candidates table cleared successfully',
-        archivedCount: candidates.length 
+        archivedCount: candidates.length,
       });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to archive recruitment data');
     }
   },
 
-  // GET /questions (Public - active questions sorted by order_index)
+  // GET /questions
   getPublicQuestions: async (req, res) => {
     try {
       const { data, error } = await supabase
@@ -428,11 +503,11 @@ const recruitmentController = {
       if (error) throw error;
       res.json(data || []);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch questions');
     }
   },
 
-  // GET /:user_id/getAdminQuestions (Admin protected - all questions sorted by order_index)
+  // GET /:user_id/adminQuestions
   getAdminQuestions: async (req, res) => {
     try {
       const { data, error } = await supabase
@@ -443,16 +518,16 @@ const recruitmentController = {
       if (error) throw error;
       res.json(data || []);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch admin questions');
     }
   },
 
-  // POST /:user_id/createQuestion (Admin protected)
+  // POST /:user_id/createQuestion
   createQuestion: async (req, res) => {
     try {
       const { question_label, question_type, options, placeholder, is_required, order_index, is_active } = req.body;
 
-      if (!question_label || !question_type) {
+      if (!isPlainString(question_label, { min: 1, max: 500 }) || !isPlainString(question_type, { min: 1, max: 40 })) {
         return res.status(400).json({ error: 'question_label and question_type are required' });
       }
 
@@ -460,14 +535,14 @@ const recruitmentController = {
         .from('recruitment_questions')
         .insert([
           {
-            question_label,
-            question_type,
-            options: options || [],
-            placeholder: placeholder || '',
-            is_required: is_required !== undefined ? is_required : true,
-            order_index: order_index !== undefined ? order_index : 0,
-            is_active: is_active !== undefined ? is_active : true
-          }
+            question_label: question_label.trim(),
+            question_type: question_type.trim(),
+            options: Array.isArray(options) ? options : [],
+            placeholder: typeof placeholder === 'string' ? placeholder.slice(0, 250) : '',
+            is_required: is_required !== undefined ? Boolean(is_required) : true,
+            order_index: order_index !== undefined ? Number(order_index) : 0,
+            is_active: is_active !== undefined ? Boolean(is_active) : true,
+          },
         ])
         .select();
 
@@ -475,18 +550,21 @@ const recruitmentController = {
 
       res.status(201).json({ message: 'Question created successfully', question: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to create question');
     }
   },
 
-  // PATCH /:user_id/:question_id/updateQuestion (Admin protected)
+  // PATCH /:user_id/:question_id/updateQuestion
   updateQuestion: async (req, res) => {
     try {
       const { question_id } = req.params;
-      const updateData = req.body;
+      if (!isUuid(question_id) && !isPositiveIntId(question_id)) {
+        return res.status(400).json({ error: 'Invalid question_id format' });
+      }
 
+      const updateData = pickAllowedFields(req.body, QUESTION_UPDATABLE_FIELDS);
       if (Object.keys(updateData).length === 0) {
-        return res.status(400).json({ error: 'No update data provided' });
+        return res.status(400).json({ error: 'No valid update data provided' });
       }
 
       updateData.updated_at = new Date().toISOString();
@@ -504,14 +582,17 @@ const recruitmentController = {
 
       res.json({ message: 'Question updated successfully', question: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to update question');
     }
   },
 
-  // DELETE /:user_id/:question_id/deleteQuestion (Admin protected)
+  // DELETE /:user_id/:question_id/deleteQuestion
   deleteQuestion: async (req, res) => {
     try {
       const { question_id } = req.params;
+      if (!isUuid(question_id) && !isPositiveIntId(question_id)) {
+        return res.status(400).json({ error: 'Invalid question_id format' });
+      }
 
       const { data, error } = await supabase
         .from('recruitment_questions')
@@ -526,16 +607,16 @@ const recruitmentController = {
 
       res.json({ message: 'Question deleted successfully', question: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to delete question');
     }
   },
 
-  // GET /results (Public - selected candidates sorted by interested_department and candidate_name)
+  // GET /results
   getPublicResults: async (req, res) => {
     try {
       const resultsEnabled = await isResultsEnabled();
       const isAdminUser = Boolean(
-        req.user && ['ADMIN', 'MANAGER', 'INTERVIEWEE'].includes(req.user.user_role)
+        req.user && ['ADMIN', 'MANAGER', 'INTERVIEWEE'].includes(String(req.user.user_role || '').toUpperCase())
       );
 
       if (!resultsEnabled && !isAdminUser) {
@@ -552,11 +633,11 @@ const recruitmentController = {
       if (error) throw error;
       res.json(data || []);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch recruitment results');
     }
   },
 
-  // POST /interview-feedback (Public feedback form submission)
+  // POST /interview-feedback
   createInterviewFeedback: async (req, res) => {
     try {
       const {
@@ -574,29 +655,34 @@ const recruitmentController = {
         excitement_level,
         understanding_gained,
         additional_thoughts,
-        future_interest
+        future_interest,
       } = req.body;
 
-      if (!candidate_name || !branch_section || !phone_number || !email_id) {
+      if (
+        !isPlainString(candidate_name, { min: 1, max: 150 }) ||
+        !isPlainString(branch_section, { min: 1, max: 80 }) ||
+        !isPlainString(phone_number, { min: 7, max: 20 }) ||
+        !isPlainString(email_id, { min: 3, max: 254 })
+      ) {
         return res.status(400).json({ error: 'Candidate details (Name, Branch & Section, Phone, Email) are required' });
       }
 
       const insertPayload = {
-        candidate_name,
-        branch_section,
+        candidate_name: candidate_name.trim(),
+        branch_section: branch_section.trim(),
         crn: crn || null,
-        phone_number,
-        email_id,
-        overall_experience: overall_experience || '',
-        issues_faced: issues_faced || '',
+        phone_number: phone_number.trim(),
+        email_id: email_id.trim().toLowerCase(),
+        overall_experience: typeof overall_experience === 'string' ? overall_experience.slice(0, 2000) : '',
+        issues_faced: typeof issues_faced === 'string' ? issues_faced.slice(0, 2000) : '',
         rating_process: rating_process ? Number(rating_process) : null,
-        comfortable_organized: comfortable_organized || '',
-        liked_aspects: liked_aspects || '',
-        suggestions: suggestions || '',
+        comfortable_organized: typeof comfortable_organized === 'string' ? comfortable_organized.slice(0, 200) : '',
+        liked_aspects: typeof liked_aspects === 'string' ? liked_aspects.slice(0, 2000) : '',
+        suggestions: typeof suggestions === 'string' ? suggestions.slice(0, 2000) : '',
         excitement_level: excitement_level ? Number(excitement_level) : null,
-        understanding_gained: understanding_gained || '',
-        additional_thoughts: additional_thoughts || '',
-        future_interest: future_interest || ''
+        understanding_gained: typeof understanding_gained === 'string' ? understanding_gained.slice(0, 2000) : '',
+        additional_thoughts: typeof additional_thoughts === 'string' ? additional_thoughts.slice(0, 2000) : '',
+        future_interest: typeof future_interest === 'string' ? future_interest.slice(0, 200) : '',
       };
 
       const { data, error } = await supabase
@@ -604,19 +690,15 @@ const recruitmentController = {
         .insert([insertPayload])
         .select();
 
-      if (error) {
-        // Handle case where table might not exist yet by returning structured response
-        console.error('Interview feedback insert error:', error.message);
-        throw error;
-      }
+      if (error) throw error;
 
       res.status(201).json({ message: 'Interview feedback submitted successfully', feedback: data[0] });
     } catch (err) {
-      res.status(500).json({ error: err.message || 'Failed to submit interview feedback' });
+      return sendSafeError(res, err, 'Failed to submit interview feedback');
     }
   },
 
-  // GET /:user_id/interview-feedback (Admin protected)
+  // GET /:user_id/interview-feedback
   getAllInterviewFeedback: async (req, res) => {
     try {
       const { data, error } = await supabase
@@ -633,14 +715,18 @@ const recruitmentController = {
 
       res.json(data || []);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to fetch interview feedback');
     }
   },
 
-  // DELETE /:user_id/interview-feedback/:feedback_id (Admin protected)
+  // DELETE /:user_id/interview-feedback/:feedback_id
   deleteInterviewFeedbackById: async (req, res) => {
     try {
       const { feedback_id } = req.params;
+      if (!isUuid(feedback_id) && !isPositiveIntId(feedback_id)) {
+        return res.status(400).json({ error: 'Invalid feedback_id format' });
+      }
+
       const { data, error } = await supabase
         .from('interview_feedback')
         .delete()
@@ -650,11 +736,11 @@ const recruitmentController = {
       if (error) throw error;
       res.json({ message: 'Interview feedback deleted successfully', data });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to delete interview feedback');
     }
   },
 
-  // DELETE /:user_id/interview-feedback/clear-all (Admin protected)
+  // DELETE /:user_id/interview-feedback/clear-all
   clearAllInterviewFeedback: async (req, res) => {
     try {
       const { data, error } = await supabase
@@ -666,10 +752,9 @@ const recruitmentController = {
       if (error) throw error;
       res.json({ message: 'All interview feedback cleared successfully', count: data ? data.length : 0 });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      return sendSafeError(res, err, 'Failed to clear interview feedback');
     }
-  }
+  },
 };
 
 module.exports = recruitmentController;
-

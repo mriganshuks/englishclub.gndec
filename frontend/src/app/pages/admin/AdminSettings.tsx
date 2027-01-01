@@ -11,6 +11,7 @@ import { Camera, Loader2 } from "lucide-react";
 
 import { useAdminSearch } from "../../context/AdminSearchContext";
 import { AnimatedText } from "../../components/ui/animated-text";
+import { validateImageFile } from "../../../lib/fileValidation";
 
 export function AdminSettings() {
   const { userId } = useAuth();
@@ -83,7 +84,11 @@ export function AdminSettings() {
   };
 
   const uploadProfilePhoto = async (file: File) => {
-    const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+    const validation = await validateImageFile(file);
+    if (!validation.valid) {
+      throw new Error(validation.error || "Invalid profile picture.");
+    }
+    const ext = validation.extension || 'png';
     const nameSlug = profileData.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'user';
     const uniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const fileName = `${nameSlug}-profile-${uniqueId}.${ext}`;

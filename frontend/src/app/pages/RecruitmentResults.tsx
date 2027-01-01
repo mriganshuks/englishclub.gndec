@@ -31,6 +31,7 @@ import { Link } from "react-router";
 import { recruitmentServices } from "../../services/recruitmentServices";
 import { usePublicSettings } from "../hooks/usePublicSettings";
 import { useAuth } from "../context/AuthContext";
+import { safeCopyText } from "../../lib/clipboard";
 
 interface SelectedCandidate {
   candidate_id: string;
@@ -215,7 +216,7 @@ export function RecruitmentResults() {
     window.print();
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     if (navigator.share) {
       navigator.share({
         title: "GNDEC English Club Recruitment Results",
@@ -223,8 +224,12 @@ export function RecruitmentResults() {
         url: window.location.href
       });
     } else {
-      navigator.clipboard.writeText(window.location.href);
-      alert("Page link copied to clipboard!");
+      try {
+        await safeCopyText(window.location.href);
+        alert("Page link copied to clipboard!");
+      } catch {
+        // Ignore clipboard errors in unsupported contexts
+      }
     }
   };
 

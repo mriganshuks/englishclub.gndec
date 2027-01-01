@@ -7,6 +7,7 @@ import { supabase } from "../../lib/supabase";
 import { mergePublications } from "../../lib/contentUtils";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
+import { safeCopyText } from "../../lib/clipboard";
 
 export function Articles() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -68,7 +69,7 @@ export function Articles() {
     e.stopPropagation();
     const url = `${window.location.origin}/articles/${articleId}`;
     try {
-      await navigator.clipboard.writeText(url);
+      await safeCopyText(url);
       toast.success("Article link copied");
     } catch {
       toast.error("Could not copy link");

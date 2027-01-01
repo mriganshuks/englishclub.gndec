@@ -1,5 +1,10 @@
 const supabase = require('../config/supabase');
 const { ALL_PERMISSIONS, SYSTEM_ROLES } = require('../utils/permissions');
+const { invalidateRoleCache } = require('../middleware/authMiddleware');
+const { logSecurityEvent } = require('../utils/securityLogger');
+const { isPositiveIntId, sendSafeError } = require('../utils/security');
+
+const ROLE_NAME_REGEX = /^[A-Z0-9_]{2,40}$/;
 
 const roleController = {
   // GET /api/roles - Fetch all roles (System + Custom)
@@ -11,12 +16,10 @@ const roleController = {
         .order('role_id', { ascending: true });
 
       if (error) {
-        // Fallback to system roles if table is not yet seeded or errored
         console.warn('roles table query note:', error.message);
         return res.json(Object.values(SYSTEM_ROLES));
       }
 
-      // Merge with default system roles if any system roles are missing
       const existingNames = new Set((data || []).map((r) => r.role_name.toUpperCase()));
       const combined = [...(data || [])];
 
@@ -28,15 +31,18 @@ const roleController = {
 
       res.json(combined);
     } catch (err) {
-      console.error('getRoles error:', err);
-      res.status(500).json({ error: err.message || 'Failed to fetch roles' });
+      return sendSafeError(res, err, 'Failed to fetch roles');
     }
   },
 
   // GET /api/roles/:role_name - Fetch role details
   getRoleByName: async (req, res) => {
     try {
-      const roleName = String(req.params.role_name).toUpperCase();
+      const roleName = String(req.params.role_name || '').toUpperCase().trim();
+      if (!ROLE_NAME_REGEX.test(roleName)) {
+        return res.status(400).json({ error: 'Invalid role name format' });
+      }
+
       if (SYSTEM_ROLES[roleName]) {
         return res.json(SYSTEM_ROLES[roleName]);
       }
@@ -53,34 +59,36 @@ const roleController = {
 
       res.json(data);
     } catch (err) {
-      console.error('getRoleByName error:', err);
-      res.status(500).json({ error: err.message || 'Failed to fetch role' });
+      return sendSafeError(res, err, 'Failed to fetch role');
     }
   },
 
-  // POST /api/roles - Create custom role (Admin/Master only)
+  // POST /api/roles - Create custom role (ADMIN only)
   createRole: async (req, res) => {
     try {
       const { role_name, description, permissions } = req.body;
 
-      if (!role_name || !role_name.trim()) {
+      if (!role_name || typeof role_name !== 'string' || !role_name.trim()) {
         return res.status(400).json({ error: 'Role name is required' });
       }
 
       const formattedName = role_name.trim().toUpperCase().replace(/\s+/g, '_');
 
-      if (SYSTEM_ROLES[formattedName]) {
-        return res.status(400).json({ error: `Cannot create system role name '${formattedName}'` });
+      if (!ROLE_NAME_REGEX.test(formattedName)) {
+        return res.status(400).json({ error: 'Role name must be 2-40 characters (letters, numbers, underscores)' });
       }
 
-      // Filter valid permissions
+      if (SYSTEM_ROLES[formattedName] || formattedName === 'MASTER') {
+        return res.status(400).json({ error: `Cannot create reserved system role '${formattedName}'` });
+      }
+
       const validPermissions = Array.isArray(permissions)
         ? permissions.filter((p) => ALL_PERMISSIONS.includes(p))
         : [];
 
       const newRole = {
         role_name: formattedName,
-        description: description?.trim() || null,
+        description: typeof description === 'string' ? description.trim().slice(0, 300) : null,
         permissions: validPermissions,
         is_system: false,
       };
@@ -98,20 +106,25 @@ const roleController = {
         throw error;
       }
 
+      invalidateRoleCache(formattedName);
+      logSecurityEvent('ROLE_OR_PERMISSION_CHANGED', { action: 'CREATE', role: formattedName, permissions: validPermissions }, 'HIGH', req);
+
       res.status(201).json(data);
     } catch (err) {
-      console.error('createRole error:', err);
-      res.status(500).json({ error: err.message || 'Failed to create role' });
+      return sendSafeError(res, err, 'Failed to create role');
     }
   },
 
-  // PATCH /api/roles/:role_id - Update custom role (Admin/Master only)
+  // PATCH /api/roles/:role_id - Update custom role (ADMIN only)
   updateRole: async (req, res) => {
     try {
       const { role_id } = req.params;
+      if (!isPositiveIntId(role_id)) {
+        return res.status(400).json({ error: 'Invalid role_id format' });
+      }
+
       const { description, permissions } = req.body;
 
-      // Check if role exists and if it's a system role
       const { data: existingRole, error: fetchError } = await supabase
         .from('roles')
         .select('*')
@@ -127,7 +140,7 @@ const roleController = {
       }
 
       const updates = {};
-      if (description !== undefined) updates.description = description?.trim() || null;
+      if (description !== undefined) updates.description = typeof description === 'string' ? description.trim().slice(0, 300) : null;
       if (permissions !== undefined && Array.isArray(permissions)) {
         updates.permissions = permissions.filter((p) => ALL_PERMISSIONS.includes(p));
       }
@@ -141,17 +154,27 @@ const roleController = {
 
       if (error) throw error;
 
+      invalidateRoleCache(existingRole.role_name);
+      logSecurityEvent(
+        'ROLE_OR_PERMISSION_CHANGED',
+        { action: 'UPDATE', role: existingRole.role_name, permissions: updates.permissions },
+        'HIGH',
+        req
+      );
+
       res.json(data);
     } catch (err) {
-      console.error('updateRole error:', err);
-      res.status(500).json({ error: err.message || 'Failed to update role' });
+      return sendSafeError(res, err, 'Failed to update role');
     }
   },
 
-  // DELETE /api/roles/:role_id - Delete custom role (Admin/Master only)
+  // DELETE /api/roles/:role_id - Delete custom role (ADMIN only)
   deleteRole: async (req, res) => {
     try {
       const { role_id } = req.params;
+      if (!isPositiveIntId(role_id)) {
+        return res.status(400).json({ error: 'Invalid role_id format' });
+      }
 
       const { data: existingRole, error: fetchError } = await supabase
         .from('roles')
@@ -167,8 +190,7 @@ const roleController = {
         return res.status(403).json({ error: 'System roles cannot be deleted' });
       }
 
-      // Check if any users currently have this role
-      const { data: usersWithRole, error: usersError } = await supabase
+      const { data: usersWithRole } = await supabase
         .from('users')
         .select('user_id')
         .eq('user_role', existingRole.role_name);
@@ -186,10 +208,12 @@ const roleController = {
 
       if (error) throw error;
 
+      invalidateRoleCache(existingRole.role_name);
+      logSecurityEvent('ROLE_OR_PERMISSION_CHANGED', { action: 'DELETE', role: existingRole.role_name }, 'HIGH', req);
+
       res.json({ message: `Role '${existingRole.role_name}' deleted successfully` });
     } catch (err) {
-      console.error('deleteRole error:', err);
-      res.status(500).json({ error: err.message || 'Failed to delete role' });
+      return sendSafeError(res, err, 'Failed to delete role');
     }
   },
 };

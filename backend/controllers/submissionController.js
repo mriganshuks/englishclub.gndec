@@ -1,6 +1,25 @@
+const crypto = require('crypto');
 const supabase = require('../config/supabase');
 const { sendRequestChangesEmail, sendRejectionEmail } = require('../services/emailService');
 const { validateLegitEmail } = require('../utils/emailValidator');
+const {
+  isPlainString,
+  isUuid,
+  isSafeHttpUrl,
+  sanitizeRichHtml,
+  sendSafeError,
+} = require('../utils/security');
+
+const PUBLIC_SUBMISSION_COLUMNS =
+  'submission_id, student_name, student_class, title, description, body, image_url, status, tags, submitted_at';
+
+const sanitizeTags = (tags) => {
+  if (!Array.isArray(tags)) return [];
+  return tags
+    .filter((t) => typeof t === 'string' && t.trim().length > 0)
+    .slice(0, 12)
+    .map((t) => t.trim().slice(0, 40));
+};
 
 const submissionController = {
   // POST /
@@ -16,78 +35,103 @@ const submissionController = {
         description,
         body,
         image_url,
-        tags
+        tags,
       } = req.body;
 
-      // Validation
-      if (!student_name || !student_class || !student_urn || !student_email || !title || !description || !body) {
-        return res.status(400).json({ error: 'Required fields are missing' });
+      if (
+        !isPlainString(student_name, { min: 1, max: 120 }) ||
+        !isPlainString(student_class, { min: 1, max: 40 }) ||
+        !student_urn ||
+        !isPlainString(student_email, { min: 3, max: 254 }) ||
+        !isPlainString(title, { min: 1, max: 240 }) ||
+        !isPlainString(description, { min: 1, max: 1000 }) ||
+        !isPlainString(body, { min: 1, max: 250000 })
+      ) {
+        return res.status(400).json({ error: 'Required fields are missing or exceed allowed length' });
       }
 
-      // Legit Email & DNS MX Validation
+      if (image_url && !isSafeHttpUrl(image_url, { allowRelative: true })) {
+        return res.status(400).json({ error: 'Invalid cover image URL' });
+      }
+
       const emailCheck = await validateLegitEmail(student_email);
       if (!emailCheck.valid) {
         return res.status(400).json({ error: emailCheck.reason });
       }
 
+      // Server-side HTML sanitization prevents Stored XSS in Admin preview and public reader
+      const sanitizedBody = sanitizeRichHtml(body);
+
       const { data, error } = await supabase
         .from('submissions')
         .insert([
           {
-            student_name,
-            student_class,
+            student_name: student_name.trim(),
+            student_class: student_class.trim(),
             student_urn,
             student_crn: student_crn || null,
-            student_email,
-            title,
-            description,
-            body,
-            image_url: image_url || null,
-            tags: tags || [],
-            status: 'PENDING'
-          }
+            student_email: student_email.trim().toLowerCase(),
+            title: title.trim(),
+            description: description.trim(),
+            body: sanitizedBody,
+            image_url: image_url ? image_url.trim() : null,
+            tags: sanitizeTags(tags),
+            status: 'PENDING',
+          },
         ])
-        .select();
+        .select(PUBLIC_SUBMISSION_COLUMNS);
 
       if (error) throw error;
 
       res.status(201).json({
         message: 'Blog submitted successfully',
-        submission: data[0]
+        submission: data[0],
       });
     } catch (err) {
-      console.error('createSubmission error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to create submission');
     }
   },
 
-  // PATCH /:submissionId/:userId
-  // Admin updating status, rejection_reason, edit_token, reviewed_by
+  // PATCH /:submissionId/:userId (Admin protected)
   updateSubmissionStatus: async (req, res) => {
     try {
-      const { submissionId, userId } = req.params;
+      const { submissionId } = req.params;
+      if (!isUuid(submissionId)) {
+        return res.status(400).json({ error: 'Invalid submissionId format' });
+      }
+
       const { status, rejection_reason, edit_token } = req.body;
 
-      // Validate status
       const validStatuses = ['PENDING', 'APPROVED', 'REJECTED', 'DELETED', 'REQUESTED_CHANGE'];
-      if (status && !validStatuses.includes(status.toUpperCase())) {
+      if (status && (typeof status !== 'string' || !validStatuses.includes(status.toUpperCase()))) {
         return res.status(400).json({ error: 'Invalid status value' });
       }
 
       const statusUpper = status ? status.toUpperCase() : null;
 
-      // Prepare updates, strictly allowing only: status, rejection_reason, edit_token, reviewed_by
+      // Always attribute reviewer to verified JWT session user
       const updates = {};
       if (statusUpper) {
         updates.status = statusUpper;
         updates.reviewed_at = new Date().toISOString();
-        updates.reviewed_by = userId;
+        updates.reviewed_by = req.user?.user_id;
       }
       if (rejection_reason !== undefined) {
-        updates.rejection_reason = (statusUpper === 'REJECTED' || statusUpper === 'REQUESTED_CHANGE') ? rejection_reason : null;
+        updates.rejection_reason =
+          statusUpper === 'REJECTED' || statusUpper === 'REQUESTED_CHANGE'
+            ? typeof rejection_reason === 'string'
+              ? rejection_reason.slice(0, 2000)
+              : null
+            : null;
       }
       if (edit_token !== undefined) {
+        if (!isUuid(edit_token)) {
+          return res.status(400).json({ error: 'Invalid edit_token format' });
+        }
         updates.edit_token = edit_token;
+      } else if (statusUpper === 'REQUESTED_CHANGE') {
+        // Rotate edit_token whenever changes are requested so stale tokens cannot be reused
+        updates.edit_token = crypto.randomUUID();
       }
 
       const { data, error } = await supabase
@@ -103,7 +147,6 @@ const submissionController = {
 
       const updatedSubmission = data[0];
 
-      // Send email if requested changes or rejected
       if (statusUpper === 'REQUESTED_CHANGE') {
         sendRequestChangesEmail({
           toEmail: updatedSubmission.student_email,
@@ -111,9 +154,9 @@ const submissionController = {
           title: updatedSubmission.title,
           feedback: rejection_reason || updatedSubmission.rejection_reason,
           submissionId: updatedSubmission.submission_id,
-          editToken: updatedSubmission.edit_token
-        }).catch(emailErr => {
-          console.error('Non-blocking error sending email:', emailErr);
+          editToken: updatedSubmission.edit_token,
+        }).catch((emailErr) => {
+          console.error('Non-blocking error sending email:', emailErr.message || emailErr);
         });
       } else if (statusUpper === 'REJECTED') {
         sendRejectionEmail({
@@ -121,23 +164,22 @@ const submissionController = {
           studentName: updatedSubmission.student_name,
           title: updatedSubmission.title,
           rejectionReason: rejection_reason || updatedSubmission.rejection_reason,
-          isAutoRejected: false
-        }).catch(emailErr => {
-          console.error('Non-blocking error sending rejection email:', emailErr);
+          isAutoRejected: false,
+        }).catch((emailErr) => {
+          console.error('Non-blocking error sending rejection email:', emailErr.message || emailErr);
         });
       }
 
       res.json({
         message: 'Submission status updated successfully',
-        submission: updatedSubmission
+        submission: updatedSubmission,
       });
     } catch (err) {
-      console.error('updateSubmissionStatus error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to update submission status');
     }
   },
 
-  // GET /
+  // GET / (Admin protected)
   getAllSubmissions: async (req, res) => {
     try {
       const { data, error } = await supabase
@@ -149,17 +191,16 @@ const submissionController = {
 
       res.json(data);
     } catch (err) {
-      console.error('getAllSubmissions error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to fetch submissions');
     }
   },
 
-  // GET /approved
+  // GET /approved (Public feed — never expose edit_token or private student identifiers!)
   getApprovedSubmissions: async (req, res) => {
     try {
       const { data, error } = await supabase
         .from('submissions')
-        .select('*')
+        .select(PUBLIC_SUBMISSION_COLUMNS)
         .eq('status', 'APPROVED')
         .order('submitted_at', { ascending: false });
 
@@ -167,21 +208,23 @@ const submissionController = {
 
       res.json(data);
     } catch (err) {
-      console.error('getApprovedSubmissions error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to fetch approved submissions');
     }
   },
 
-  // DELETE /:submissionId
+  // DELETE /:submissionId (Admin protected)
   deleteSubmission: async (req, res) => {
     try {
       const { submissionId } = req.params;
+      if (!isUuid(submissionId)) {
+        return res.status(400).json({ error: 'Invalid submissionId format' });
+      }
 
       const { data, error } = await supabase
         .from('submissions')
         .delete()
         .eq('submission_id', submissionId)
-        .select();
+        .select('submission_id');
 
       if (error) throw error;
       if (!data || data.length === 0) {
@@ -190,19 +233,21 @@ const submissionController = {
 
       res.json({
         message: 'Submission deleted successfully',
-        deletedCount: data.length
+        deletedCount: data.length,
       });
     } catch (err) {
-      console.error('deleteSubmission error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to delete submission');
     }
   },
 
-  // PATCH /:submissionId/:edit_token
-  // Student editing fields. Resets status to PENDING and clears reviewed info.
+  // PATCH /:submissionId/:edit_token (Student revision with one-time edit token)
   editSubmissionByStudent: async (req, res) => {
     try {
       const { submissionId, edit_token } = req.params;
+      if (!isUuid(submissionId) || !isUuid(edit_token)) {
+        return res.status(400).json({ error: 'Invalid submission ID or edit token' });
+      }
+
       const {
         student_name,
         student_class,
@@ -213,23 +258,34 @@ const submissionController = {
         description,
         body,
         image_url,
-        tags
+        tags,
       } = req.body;
 
-      if (!student_name || !student_class || !student_urn || !student_email || !title || !description || !body) {
-        return res.status(400).json({ error: 'Required fields are missing' });
+      if (
+        !isPlainString(student_name, { min: 1, max: 120 }) ||
+        !isPlainString(student_class, { min: 1, max: 40 }) ||
+        !student_urn ||
+        !isPlainString(student_email, { min: 3, max: 254 }) ||
+        !isPlainString(title, { min: 1, max: 240 }) ||
+        !isPlainString(description, { min: 1, max: 1000 }) ||
+        !isPlainString(body, { min: 1, max: 250000 })
+      ) {
+        return res.status(400).json({ error: 'Required fields are missing or exceed allowed length' });
       }
 
-      // Legit Email & DNS MX Validation
+      if (image_url && !isSafeHttpUrl(image_url, { allowRelative: true })) {
+        return res.status(400).json({ error: 'Invalid cover image URL' });
+      }
+
       const emailCheck = await validateLegitEmail(student_email);
       if (!emailCheck.valid) {
         return res.status(400).json({ error: emailCheck.reason });
       }
 
-      // Verify submission_id and edit_token match
+      // Verify submission_id, edit_token, AND that revisions were actually requested
       const { data: existing, error: verifyError } = await supabase
         .from('submissions')
-        .select('submission_id')
+        .select('submission_id, status')
         .eq('submission_id', submissionId)
         .eq('edit_token', edit_token)
         .single();
@@ -238,49 +294,57 @@ const submissionController = {
         return res.status(404).json({ error: 'Invalid submission ID or edit token' });
       }
 
-      // Perform update, resetting status to PENDING
+      if (existing.status !== 'REQUESTED_CHANGE') {
+        return res.status(403).json({ error: 'This submission is no longer open for editing' });
+      }
+
+      // Rotate edit_token upon submission so the link cannot be replayed
       const { data, error } = await supabase
         .from('submissions')
         .update({
-          student_name,
-          student_class,
+          student_name: student_name.trim(),
+          student_class: student_class.trim(),
           student_urn,
           student_crn: student_crn || null,
-          student_email,
-          title,
-          description,
-          body,
-          image_url: image_url || null,
-          tags: tags || [],
+          student_email: student_email.trim().toLowerCase(),
+          title: title.trim(),
+          description: description.trim(),
+          body: sanitizeRichHtml(body),
+          image_url: image_url ? image_url.trim() : null,
+          tags: sanitizeTags(tags),
           status: 'PENDING',
           rejection_reason: null,
           reviewed_by: null,
-          reviewed_at: null
+          reviewed_at: null,
+          edit_token: crypto.randomUUID(),
         })
         .eq('submission_id', submissionId)
-        .select();
+        .select(PUBLIC_SUBMISSION_COLUMNS);
 
       if (error) throw error;
 
       res.json({
         message: 'Submission updated and resubmitted successfully',
-        submission: data[0]
+        submission: data[0],
       });
     } catch (err) {
-      console.error('editSubmissionByStudent error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to update submission');
     }
   },
 
   // GET /:submissionId/:edit_token
-  // Retrieve submission details for student edit form using edit_token
   getSubmissionByEditToken: async (req, res) => {
     try {
       const { submissionId, edit_token } = req.params;
+      if (!isUuid(submissionId) || !isUuid(edit_token)) {
+        return res.status(400).json({ error: 'Invalid submission ID or edit token' });
+      }
 
       const { data, error } = await supabase
         .from('submissions')
-        .select('*')
+        .select(
+          'submission_id, student_name, student_class, student_urn, student_crn, student_email, title, description, body, image_url, status, rejection_reason, tags, submitted_at'
+        )
         .eq('submission_id', submissionId)
         .eq('edit_token', edit_token)
         .single();
@@ -289,10 +353,13 @@ const submissionController = {
         return res.status(404).json({ error: 'Submission not found or invalid token' });
       }
 
+      if (data.status !== 'REQUESTED_CHANGE') {
+        return res.status(403).json({ error: 'This edit link is no longer active' });
+      }
+
       res.json(data);
     } catch (err) {
-      console.error('getSubmissionByEditToken error:', err);
-      res.status(500).json({ error: err.message || 'Internal Server Error' });
+      return sendSafeError(res, err, 'Failed to fetch submission');
     }
   },
 
@@ -305,10 +372,10 @@ const submissionController = {
         return res.status(400).json({ valid: false, error: result.reason });
       }
       res.json({ valid: true });
-    } catch (err) {
+    } catch {
       res.status(500).json({ valid: false, error: 'Failed to validate email address' });
     }
-  }
+  },
 };
 
 module.exports = submissionController;
