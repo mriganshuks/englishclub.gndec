@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { Linkedin, Mail, Github, Instagram, Heart, Code2, Sparkles, ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 import { AnimatedText } from "../components/ui/animated-text";
+import { GlowCard } from "../components/ui/spotlight-card";
 
 interface Developer {
   name: string;
@@ -53,8 +54,13 @@ export function Developers() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay: index * 0.1 }}
-        className="group relative rounded-3xl overflow-hidden bg-white dark:bg-gray-900/60 backdrop-blur-md border border-gray-200/80 dark:border-gray-800/80 hover:border-purple-500/50 hover:shadow-2xl hover:shadow-purple-500/10 transition-all duration-300 hover:-translate-y-2 flex flex-col h-full w-full sm:w-[320px]"
+        className="group h-full w-full sm:w-[320px] transition-transform duration-300 hover:-translate-y-1.5"
       >
+        <GlowCard
+          customSize
+          glowColor="neutral"
+          className="rounded-3xl overflow-hidden flex flex-col h-full w-full"
+        >
         <div className="relative aspect-[4/5] overflow-hidden bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
           <img
             src={dev.image}
@@ -67,7 +73,7 @@ export function Developers() {
           />
         </div>
 
-        <div className="p-5 sm:p-6 flex flex-col flex-1">
+        <div className="p-5 sm:p-6 flex flex-col flex-1 relative z-[1]">
           <span className="text-[10px] uppercase tracking-widest font-extrabold text-purple-600 dark:text-purple-400 mb-2">
             {dev.role}
           </span>
@@ -132,6 +138,7 @@ export function Developers() {
             </div>
           </div>
         </div>
+        </GlowCard>
       </motion.div>
     );
   }

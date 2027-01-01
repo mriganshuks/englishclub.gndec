@@ -9,6 +9,7 @@ import {
 import { supabase } from "../../lib/supabase";
 import { isCourtroomEvent } from "../../lib/contentUtils";
 import { AnimatedText } from "../components/ui/animated-text";
+import { GlowCard } from "../components/ui/spotlight-card";
 
 export function Gallery() {
   const [collections, setCollections] = useState<GalleryEventCollection[]>([]);
@@ -98,27 +99,33 @@ export function Gallery() {
                 >
                   <Link
                     to={`/gallery/${collection.slug}`}
-                    className="group rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/60 shadow-xs dark:shadow-none transition-colors overflow-hidden flex flex-col h-full"
+                    className="group block h-full outline-none focus:outline-none focus-visible:outline-none"
                   >
-                    <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-950">
-                      <img
-                        src={cover}
-                        alt={collection.event_name}
-                        loading="lazy"
-                        decoding="async"
-                        className={`w-full h-full object-cover ${
-                          isCourtroomEvent(collection.event_name)
-                            ? "object-[center_35%]"
-                            : "object-center"
-                        } group-hover:scale-[1.04] transition-transform duration-300 ease-out`}
-                      />
-                    </div>
+                    <GlowCard
+                      customSize
+                      glowColor="neutral"
+                      className="overflow-hidden flex flex-col h-full"
+                    >
+                      <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-950">
+                        <img
+                          src={cover}
+                          alt={collection.event_name}
+                          loading="lazy"
+                          decoding="async"
+                          className={`w-full h-full object-cover ${
+                            isCourtroomEvent(collection.event_name)
+                              ? "object-[center_35%]"
+                              : "object-center"
+                          } group-hover:scale-[1.04] transition-transform duration-300 ease-out`}
+                        />
+                      </div>
 
-                    <div className="p-3.5 sm:p-5 flex items-center justify-between gap-2">
-                      <h2 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
-                        {collection.event_name}
-                      </h2>
-                    </div>
+                      <div className="p-3.5 sm:p-5 flex items-center justify-between gap-2 relative z-[1]">
+                        <h2 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                          {collection.event_name}
+                        </h2>
+                      </div>
+                    </GlowCard>
                   </Link>
                 </motion.div>
               );

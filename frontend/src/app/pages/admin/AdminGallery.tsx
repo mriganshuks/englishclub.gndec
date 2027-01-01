@@ -322,7 +322,7 @@ export function AdminGallery() {
                     className={`w-full text-left rounded-2xl border p-3.5 transition-colors flex items-center gap-3.5 cursor-pointer ${
                       isSelected
                         ? "border-[#1b36b6] dark:border-[#4f75ff] bg-[#eef2ff] dark:bg-[#4f75ff]/10"
-                        : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/40 dark:hover:border-white/25"
+                        : "border-slate-200 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-slate-300 dark:hover:border-white/25"
                     }`}
                   >
                     <div className="w-16 h-14 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-white/10 shrink-0 flex items-center justify-center">

@@ -10,6 +10,7 @@ import { memberService } from "../../services/memberService";
 import { supabase } from "../../lib/supabase";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
+import { GlowCard } from "../components/ui/spotlight-card";
 
 interface ApiMember {
   member_id: string;
@@ -245,12 +246,10 @@ export function Team() {
     const isExecutive = tier === "executive";
 
     return (
-      <div
-        className={`group rounded-2xl overflow-hidden bg-white dark:bg-[#111827] border transition-colors flex flex-col items-center text-center w-full h-full ${
-          isConvener
-            ? "border-[#1b36b6]/35 dark:border-[#4f75ff]/40 shadow-sm"
-            : "border-slate-200/90 dark:border-white/10 hover:border-[#1b36b6]/45 dark:hover:border-[#4f75ff]/45"
-        }`}
+      <GlowCard
+        customSize
+        glowColor="neutral"
+        className="group overflow-hidden flex flex-col items-center text-center w-full h-full"
       >
         {/* Photograph Container (No Overlays) */}
         <div
@@ -278,7 +277,7 @@ export function Team() {
         </div>
 
         {/* Details (Strictly Centre-Aligned) */}
-        <div className="p-3.5 sm:p-5 w-full flex flex-col items-center text-center flex-1 justify-center gap-2 sm:gap-2.5">
+        <div className="p-3.5 sm:p-5 w-full flex flex-col items-center text-center flex-1 justify-center gap-2 sm:gap-2.5 relative z-[1]">
           {(spec.designation || spec.subtitle) && (
             <div className="flex flex-wrap items-center justify-center gap-1.5">
               {spec.designation && (
@@ -346,7 +345,7 @@ export function Team() {
             </div>
           )}
         </div>
-      </div>
+      </GlowCard>
     );
   }
 
@@ -376,11 +375,13 @@ export function Team() {
 
           <div className="grid grid-cols-2 gap-3 sm:gap-8 w-full max-w-[680px] mx-auto justify-items-center">
             {FACULTY_MENTORS.map((mentor) => (
-              <div
+              <GlowCard
                 key={mentor.name}
-                className="w-full max-w-[320px] rounded-xl sm:rounded-2xl bg-[#f7f8fa] dark:bg-[#0f1523] border border-slate-200/90 dark:border-white/10 p-4 sm:p-6 flex flex-col items-center text-center"
+                customSize
+                glowColor="neutral"
+                className="w-full max-w-[320px] p-4 sm:p-6 flex flex-col items-center text-center"
               >
-                <div className="w-20 h-20 sm:w-32 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 mb-3 sm:mb-4">
+                <div className="w-20 h-20 sm:w-32 sm:h-32 rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 mb-3 sm:mb-4 relative z-[1]">
                   <motion.img
                     src={mentor.image}
                     alt={mentor.name}
@@ -394,23 +395,25 @@ export function Team() {
                   />
                 </div>
 
-                <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white mb-3.5 sm:mb-4 leading-snug">
+                <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white mb-3.5 sm:mb-4 leading-snug relative z-[1]">
                   {mentor.name}
                 </h3>
 
                 {mentor.email && (
-                  <LiquidMetalButton
-                    href={`mailto:${mentor.email}`}
-                    size="sm"
-                    label="Contact Mentor"
-                  >
-                    <Mail className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                    <span className="hidden sm:inline">Contact Mentor</span>
-                    <span className="sm:hidden">Email</span>
-                    <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
-                  </LiquidMetalButton>
+                  <div className="relative z-[1]">
+                    <LiquidMetalButton
+                      href={`mailto:${mentor.email}`}
+                      size="sm"
+                      label="Contact Mentor"
+                    >
+                      <Mail className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                      <span className="hidden sm:inline">Contact Mentor</span>
+                      <span className="sm:hidden">Email</span>
+                      <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
+                    </LiquidMetalButton>
+                  </div>
                 )}
-              </div>
+              </GlowCard>
             ))}
           </div>
         </section>

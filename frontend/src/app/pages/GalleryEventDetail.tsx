@@ -17,6 +17,7 @@ import { supabase } from "../../lib/supabase";
 import { formatDisplayDate } from "../../lib/contentUtils";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
+import { GlowCard } from "../components/ui/spotlight-card";
 
 export function GalleryEventDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -184,15 +185,17 @@ export function GalleryEventDetail() {
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.35, delay: Math.min(index * 0.03, 0.2) }}
               onClick={() => setLightboxIndex(index)}
-              className="group relative block w-full break-inside-avoid rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/60 shadow-xs dark:shadow-none transition-colors cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[#1b36b6] dark:focus-visible:outline-[#4f75ff]"
+              className="group relative block w-full break-inside-avoid rounded-2xl cursor-zoom-in outline-none focus:outline-none focus-visible:outline-none"
             >
-              <img
-                src={photo.image_url}
-                alt={photo.caption || `${collection.event_name} photograph ${index + 1}`}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-auto block group-hover:scale-[1.02] transition-transform duration-500 ease-out"
-              />
+              <GlowCard customSize glowColor="neutral" className="overflow-hidden">
+                <img
+                  src={photo.image_url}
+                  alt={photo.caption || `${collection.event_name} photograph ${index + 1}`}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-auto block group-hover:scale-[1.02] transition-transform duration-500 ease-out"
+                />
+              </GlowCard>
             </motion.button>
           ))}
         </div>

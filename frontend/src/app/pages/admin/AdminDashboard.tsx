@@ -11,6 +11,7 @@ import { userService } from "../../../services/userService";
 
 import { useAdminSearch } from "../../context/AdminSearchContext";
 import { AnimatedText } from "../../components/ui/animated-text";
+import { GlowCard } from "../../components/ui/spotlight-card";
 
 export function AdminDashboard() {
   const { userId } = useAuth();
@@ -211,22 +212,24 @@ export function AdminDashboard() {
         animate="show"
       >
         {stats.map((stat, index) => (
-          <motion.div
-            key={index}
-            variants={item}
-            className="relative overflow-hidden rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 p-6 hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/55 transition-colors shadow-xs dark:shadow-none"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className="p-3 rounded-xl bg-[#eef2ff] dark:bg-[#4f75ff]/15 text-[#1b36b6] dark:text-[#86a2ff]">
-                <stat.icon className="w-5 h-5" />
+          <motion.div key={index} variants={item}>
+            <GlowCard
+              customSize
+              glowColor="neutral"
+              className="overflow-hidden p-6 h-full"
+            >
+              <div className="flex items-start justify-between mb-4 relative z-[1]">
+                <div className="p-3 rounded-xl bg-[#eef2ff] dark:bg-[#4f75ff]/15 text-[#1b36b6] dark:text-[#86a2ff]">
+                  <stat.icon className="w-5 h-5" />
+                </div>
               </div>
-            </div>
-            <div className="font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tabular-nums text-slate-950 dark:text-white mb-1">
-              {stat.value}
-            </div>
-            <div className="text-sm font-medium text-slate-600 dark:text-slate-400">
-              {stat.label}
-            </div>
+              <div className="font-[var(--font-display)] text-3xl sm:text-4xl font-extrabold tabular-nums text-slate-950 dark:text-white mb-1 relative z-[1]">
+                {stat.value}
+              </div>
+              <div className="text-sm font-medium text-slate-600 dark:text-slate-400 relative z-[1]">
+                {stat.label}
+              </div>
+            </GlowCard>
           </motion.div>
         ))}
       </motion.div>

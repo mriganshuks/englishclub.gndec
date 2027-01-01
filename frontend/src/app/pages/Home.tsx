@@ -17,6 +17,7 @@ import { supabase } from "../../lib/supabase";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { MorphingText } from "../components/ui/morphing-text";
 import { AnimatedText } from "../components/ui/animated-text";
+import { GlowCard } from "../components/ui/spotlight-card";
 import {
   ClubEvent,
   getEventPosterUrl,
@@ -468,35 +469,41 @@ export function Home() {
                   <Link
                     key={event.event_id}
                     to={`/events/${event.event_id}`}
-                    className="group rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/55 shadow-xs dark:shadow-none transition-colors overflow-hidden flex flex-col"
+                    className="group block h-full outline-none focus:outline-none focus-visible:outline-none"
                   >
-                    <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900">
-                      <img
-                        src={getEventPosterUrl(event.event_poster_key, event.event_name)}
-                        alt={event.event_name}
-                        loading="lazy"
-                        className={`w-full h-full object-cover ${
-                          isCourtroomEvent(event.event_name) ? "object-[center_35%]" : "object-center"
-                        } group-hover:scale-[1.03] transition-transform duration-300`}
-                      />
-                    </div>
+                    <GlowCard
+                      customSize
+                      glowColor="neutral"
+                      className="overflow-hidden flex flex-col h-full"
+                    >
+                      <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900">
+                        <img
+                          src={getEventPosterUrl(event.event_poster_key, event.event_name)}
+                          alt={event.event_name}
+                          loading="lazy"
+                          className={`w-full h-full object-cover ${
+                            isCourtroomEvent(event.event_name) ? "object-[center_35%]" : "object-center"
+                          } group-hover:scale-[1.03] transition-transform duration-300`}
+                        />
+                      </div>
 
-                    <div className="p-3.5 sm:p-5 flex flex-col flex-1 justify-center space-y-1.5 sm:space-y-2">
-                      {status !== "past" && (
-                        <span
-                          className={`inline-block self-start px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold ${
-                            status === "live"
-                              ? "bg-amber-500 text-slate-950"
-                              : "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
-                          }`}
-                        >
-                          {status === "live" ? "Live Today" : "Upcoming"}
-                        </span>
-                      )}
-                      <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
-                        {event.event_name}
-                      </h3>
-                    </div>
+                      <div className="p-3.5 sm:p-5 flex flex-col flex-1 justify-center space-y-1.5 sm:space-y-2 relative z-[1]">
+                        {status !== "past" && (
+                          <span
+                            className={`inline-block self-start px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold ${
+                              status === "live"
+                                ? "bg-amber-500 text-slate-950"
+                                : "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
+                            }`}
+                          >
+                            {status === "live" ? "Live Today" : "Upcoming"}
+                          </span>
+                        )}
+                        <h3 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                          {event.event_name}
+                        </h3>
+                      </div>
+                    </GlowCard>
                   </Link>
                 );
               })}
@@ -571,33 +578,39 @@ export function Home() {
                 <Link
                   key={article.submission_id}
                   to={`/articles/${article.submission_id}`}
-                  className="group rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-[#f7f8fa] dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/55 shadow-xs dark:shadow-none transition-colors overflow-hidden flex flex-col"
+                  className="group block h-full outline-none focus:outline-none focus-visible:outline-none"
                 >
-                  <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900">
-                    {article.image_url ? (
-                      <img
-                        src={article.image_url}
-                        alt={article.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-slate-100 dark:bg-[#141c2e] flex items-center justify-center">
-                        <ImageIcon className="w-7 h-7 sm:w-8 sm:h-8 text-slate-400 dark:text-slate-600" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="p-4 sm:p-6 flex flex-col flex-1 justify-between gap-4 sm:gap-5">
-                    <h3 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
-                      {article.title}
-                    </h3>
-
-                    <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
-                      <User className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                      <span className="truncate">{article.student_name || "English Club Editorial"}</span>
+                  <GlowCard
+                    customSize
+                    glowColor="neutral"
+                    className="overflow-hidden flex flex-col h-full"
+                  >
+                    <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900">
+                      {article.image_url ? (
+                        <img
+                          src={article.image_url}
+                          alt={article.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-slate-100 dark:bg-[#141c2e] flex items-center justify-center">
+                          <ImageIcon className="w-7 h-7 sm:w-8 sm:h-8 text-slate-400 dark:text-slate-600" />
+                        </div>
+                      )}
                     </div>
-                  </div>
+
+                    <div className="p-4 sm:p-6 flex flex-col flex-1 justify-between gap-4 sm:gap-5 relative z-[1]">
+                      <h3 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                        {article.title}
+                      </h3>
+
+                      <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+                        <User className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                        <span className="truncate">{article.student_name || "English Club Editorial"}</span>
+                      </div>
+                    </div>
+                  </GlowCard>
                 </Link>
               ))}
             </div>

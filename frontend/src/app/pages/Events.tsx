@@ -17,6 +17,7 @@ import { supabase } from "../../lib/supabase";
 import { FeedbackModal } from "../components/FeedbackModal";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
+import { GlowCard } from "../components/ui/spotlight-card";
 import { safeCopyText } from "../../lib/clipboard";
 import {
   ClubEvent,
@@ -233,134 +234,137 @@ export function Events() {
               const venue = getEventVenue(event.event_venue, event.event_name);
 
               return (
-                <article
-                  key={event.event_id}
-                  className="group rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/50 transition-colors overflow-hidden flex flex-col"
-                >
-                  <Link
-                    to={`/events/${event.event_id}`}
-                    className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900 block"
+                <article key={event.event_id} className="group h-full">
+                  <GlowCard
+                    customSize
+                    glowColor="neutral"
+                    className="overflow-hidden flex flex-col h-full"
                   >
-                    <img
-                      src={getEventPosterUrl(event.event_poster_key, event.event_name)}
-                      alt={event.event_name}
-                      loading="lazy"
-                      className={`w-full h-full object-cover ${
-                        isCourtroomEvent(event.event_name) ? "object-[center_35%]" : "object-center"
-                      } group-hover:scale-[1.03] transition-transform duration-300`}
-                    />
-                  </Link>
+                    <Link
+                      to={`/events/${event.event_id}`}
+                      className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900 block outline-none focus:outline-none"
+                    >
+                      <img
+                        src={getEventPosterUrl(event.event_poster_key, event.event_name)}
+                        alt={event.event_name}
+                        loading="lazy"
+                        className={`w-full h-full object-cover ${
+                          isCourtroomEvent(event.event_name) ? "object-[center_35%]" : "object-center"
+                        } group-hover:scale-[1.03] transition-transform duration-300`}
+                      />
+                    </Link>
 
-                  <div className="p-3.5 sm:p-5 flex flex-col flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
-                        {(status !== "past" || event.event_type === "TEAM") && (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {status !== "past" && (
-                              <span
-                                className={`px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold ${
-                                  status === "live"
-                                    ? "bg-amber-500 text-slate-950"
-                                    : "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
-                                }`}
-                              >
-                                {status === "live" ? "Live Today" : "Upcoming"}
-                              </span>
-                            )}
-                            {event.event_type === "TEAM" && (
-                              <span className="px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200">
-                                Team
-                              </span>
-                            )}
+                    <div className="p-3.5 sm:p-5 flex flex-col flex-1 relative z-[1]">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
+                          {(status !== "past" || event.event_type === "TEAM") && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {status !== "past" && (
+                                <span
+                                  className={`px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold ${
+                                    status === "live"
+                                      ? "bg-amber-500 text-slate-950"
+                                      : "bg-[#1b36b6] dark:bg-[#4f75ff] text-white"
+                                  }`}
+                                >
+                                  {status === "live" ? "Live Today" : "Upcoming"}
+                                </span>
+                              )}
+                              {event.event_type === "TEAM" && (
+                                <span className="px-2 py-0.5 rounded text-[11px] sm:text-xs font-semibold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200">
+                                  Team
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <Link to={`/events/${event.event_id}`} className="block outline-none focus:outline-none">
+                            <h2 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                              {event.event_name}
+                            </h2>
+                          </Link>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => handleShare(e, event)}
+                          aria-label={`Copy share link for ${event.event_name}`}
+                          className="p-1.5 sm:p-2 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-white/10 transition-colors cursor-pointer shrink-0"
+                        >
+                          <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                        </button>
+                      </div>
+
+                      <div className="mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 flex-1">
+                        <div className="flex items-center gap-1.5 sm:gap-2">
+                          <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                          <span className="truncate">{formatDisplayDate(event.event_date)}</span>
+                        </div>
+                        {event.event_time && (
+                          <div className="flex items-center gap-1.5 sm:gap-2">
+                            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                            <span className="truncate">{event.event_time}</span>
                           </div>
                         )}
-                        <Link to={`/events/${event.event_id}`} className="block">
-                          <h2 className="text-base sm:text-xl font-bold text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
-                            {event.event_name}
-                          </h2>
-                        </Link>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => handleShare(e, event)}
-                        aria-label={`Copy share link for ${event.event_name}`}
-                        className="p-1.5 sm:p-2 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-white/10 transition-colors cursor-pointer shrink-0"
-                      >
-                        <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                      </button>
-                    </div>
-
-                    <div className="mt-3 sm:mt-4 space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 flex-1">
-                      <div className="flex items-center gap-1.5 sm:gap-2">
-                        <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                        <span className="truncate">{formatDisplayDate(event.event_date)}</span>
-                      </div>
-                      {event.event_time && (
-                        <div className="flex items-center gap-1.5 sm:gap-2">
-                          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                          <span className="truncate">{event.event_time}</span>
-                        </div>
-                      )}
-                      {venue && (
-                        <div className="flex items-center gap-1.5 sm:gap-2">
-                          <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                          <span className="truncate">{venue}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="mt-3 sm:mt-5 pt-3 sm:pt-4 border-t border-slate-100 dark:border-white/10 flex flex-col gap-2">
-                      <div className="flex items-center gap-2">
-                        {canRegister ? (
-                          <LiquidMetalButton
-                            onClick={(e) => handleRegister(e, event.event_id)}
-                            fullWidth
-                            size="sm"
-                            label="Register Now"
-                            className="flex-1"
-                          >
-                            Register Now
-                          </LiquidMetalButton>
-                        ) : (
-                          <LiquidMetalButton
-                            to={`/events/${event.event_id}`}
-                            fullWidth
-                            size="sm"
-                            label={status === "past" ? "View Summary" : "Registration Closed"}
-                            className="flex-1"
-                          >
-                            {status === "past" ? "View Summary" : "Registration Closed"}
-                          </LiquidMetalButton>
-                        )}
-
-                        {event.event_rulebook_pdf_key && (
-                          <LiquidMetalButton
-                            href={getEventRulebookUrl(event.event_rulebook_pdf_key)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            viewMode="icon"
-                            size="sm"
-                            ariaLabel="Open Rulebook PDF"
-                          >
-                            <FileText className="w-4 h-4" />
-                          </LiquidMetalButton>
+                        {venue && (
+                          <div className="flex items-center gap-1.5 sm:gap-2">
+                            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                            <span className="truncate">{venue}</span>
+                          </div>
                         )}
                       </div>
 
-                      {feedbackAllowed && (
-                        <LiquidMetalButton
-                          onClick={(e) => handleOpenFeedback(e, event)}
-                          fullWidth
-                          size="sm"
-                          label="Submit Event Feedback"
-                        >
-                          <MessageSquareHeart className="w-3.5 h-3.5" />
-                          <span>Submit Event Feedback</span>
-                        </LiquidMetalButton>
-                      )}
+                      <div className="mt-3 sm:mt-5 pt-3 sm:pt-4 border-t border-slate-100 dark:border-white/10 flex flex-col gap-2">
+                        <div className="flex items-center gap-2">
+                          {canRegister ? (
+                            <LiquidMetalButton
+                              onClick={(e) => handleRegister(e, event.event_id)}
+                              fullWidth
+                              size="sm"
+                              label="Register Now"
+                              className="flex-1"
+                            >
+                              Register Now
+                            </LiquidMetalButton>
+                          ) : (
+                            <LiquidMetalButton
+                              to={`/events/${event.event_id}`}
+                              fullWidth
+                              size="sm"
+                              label={status === "past" ? "View Summary" : "Registration Closed"}
+                              className="flex-1"
+                            >
+                              {status === "past" ? "View Summary" : "Registration Closed"}
+                            </LiquidMetalButton>
+                          )}
+
+                          {event.event_rulebook_pdf_key && (
+                            <LiquidMetalButton
+                              href={getEventRulebookUrl(event.event_rulebook_pdf_key)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              viewMode="icon"
+                              size="sm"
+                              ariaLabel="Open Rulebook PDF"
+                            >
+                              <FileText className="w-4 h-4" />
+                            </LiquidMetalButton>
+                          )}
+                        </div>
+
+                        {feedbackAllowed && (
+                          <LiquidMetalButton
+                            onClick={(e) => handleOpenFeedback(e, event)}
+                            fullWidth
+                            size="sm"
+                            label="Submit Event Feedback"
+                          >
+                            <MessageSquareHeart className="w-3.5 h-3.5" />
+                            <span>Submit Event Feedback</span>
+                          </LiquidMetalButton>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </GlowCard>
                 </article>
               );
             })}

@@ -7,6 +7,7 @@ import { supabase } from "../../lib/supabase";
 import { mergePublications } from "../../lib/contentUtils";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
+import { GlowCard } from "../components/ui/spotlight-card";
 import { safeCopyText } from "../../lib/clipboard";
 
 export function Articles() {
@@ -158,43 +159,49 @@ export function Articles() {
               <Link
                 key={article.submission_id}
                 to={`/articles/${article.submission_id}`}
-                className="group rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/55 shadow-xs dark:shadow-none transition-colors overflow-hidden flex flex-col"
+                className="group block h-full outline-none focus:outline-none focus-visible:outline-none"
               >
-                <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900">
-                  {article.image_url ? (
-                    <img
-                      src={article.image_url}
-                      alt={article.title}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-slate-100 dark:bg-[#141c2e] flex items-center justify-center">
-                      <ImageIcon className="w-7 h-7 sm:w-9 sm:h-9 text-slate-400 dark:text-slate-600" />
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-4 sm:p-6 flex flex-col flex-1 justify-between gap-4 sm:gap-5">
-                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
-                    {article.title}
-                  </h2>
-
-                  <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
-                    <span className="inline-flex items-center gap-1.5 min-w-0">
-                      <User className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                      <span className="truncate">{article.student_name || "English Club Editorial"}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => handleCopyArticleLink(e, article.submission_id)}
-                      aria-label={`Copy share link for ${article.title}`}
-                      className="p-1.5 rounded-md bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-white/10 transition-colors cursor-pointer shrink-0"
-                    >
-                      <Share2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                    </button>
+                <GlowCard
+                  customSize
+                  glowColor="neutral"
+                  className="overflow-hidden flex flex-col h-full"
+                >
+                  <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-slate-900">
+                    {article.image_url ? (
+                      <img
+                        src={article.image_url}
+                        alt={article.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-slate-100 dark:bg-[#141c2e] flex items-center justify-center">
+                        <ImageIcon className="w-7 h-7 sm:w-9 sm:h-9 text-slate-400 dark:text-slate-600" />
+                      </div>
+                    )}
                   </div>
-                </div>
+
+                  <div className="p-4 sm:p-6 flex flex-col flex-1 justify-between gap-4 sm:gap-5 relative z-[1]">
+                    <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
+                      {article.title}
+                    </h2>
+
+                    <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <User className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                        <span className="truncate">{article.student_name || "English Club Editorial"}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => handleCopyArticleLink(e, article.submission_id)}
+                        aria-label={`Copy share link for ${article.title}`}
+                        className="p-1.5 rounded-md bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-white/10 transition-colors cursor-pointer shrink-0"
+                      >
+                        <Share2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </GlowCard>
               </Link>
             ))}
           </div>

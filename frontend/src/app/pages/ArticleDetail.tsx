@@ -18,6 +18,7 @@ import {
 } from "../../lib/contentUtils";
 import { LiquidMetalButton } from "../components/ui/liquid-metal-button";
 import { AnimatedText } from "../components/ui/animated-text";
+import { GlowCard } from "../components/ui/spotlight-card";
 import { sanitizeHtml } from "../../lib/sanitizeHtml";
 import { safeCopyText } from "../../lib/clipboard";
 
@@ -254,17 +255,23 @@ export function ArticleDetail() {
               <Link
                 key={item.submission_id}
                 to={`/articles/${item.submission_id}`}
-                className="group rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111827] hover:border-[#1b36b6]/50 dark:hover:border-[#4f75ff]/55 shadow-xs dark:shadow-none transition-colors p-5 sm:p-6 flex flex-col justify-between gap-4"
+                className="group block h-full outline-none focus:outline-none focus-visible:outline-none"
               >
-                <h3 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug">
-                  {item.title}
-                </h3>
-                <div className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-200 dark:border-white/10">
-                  <User className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
-                  <span className="truncate">
-                    {item.student_name || "English Club Editorial"}
-                  </span>
-                </div>
+                <GlowCard
+                  customSize
+                  glowColor="neutral"
+                  className="p-5 sm:p-6 flex flex-col justify-between gap-4 h-full"
+                >
+                  <h3 className="text-lg sm:text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white group-hover:text-[#1b36b6] dark:group-hover:text-[#86a2ff] transition-colors line-clamp-2 leading-snug relative z-[1]">
+                    {item.title}
+                  </h3>
+                  <div className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 pt-3 border-t border-slate-200 dark:border-white/10 relative z-[1]">
+                    <User className="w-3.5 h-3.5 text-[#1b36b6] dark:text-[#86a2ff] shrink-0" />
+                    <span className="truncate">
+                      {item.student_name || "English Club Editorial"}
+                    </span>
+                  </div>
+                </GlowCard>
               </Link>
             ))}
           </div>
